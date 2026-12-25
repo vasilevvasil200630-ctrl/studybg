@@ -1,4 +1,17 @@
 import type { LessonData } from '../types';
+import { isFunctionalAllowed, readCurrentConsentPrefs } from '../lib/consent';
+
+/**
+ * Екранира специални HTML символи за предотвратяване на HTML/XSS инжекции в имейл шаблони и прегледи.
+ */
+export function escapeHtml(raw: string | number | null | undefined): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export interface EmailSendParams {
   recipientEmail: string;
@@ -40,9 +53,12 @@ export interface WeeklyDigestData {
   parentName?: string;
   studentName: string;
   weekNumber: number;
-  studyHours: number;
+  /** Дни с активност през последните 7 дни */
+  activeDays: number;
+  /** Решени изпитни симулации през последните 7 дни */
   testsCompleted: number;
-  avgScorePercent: number;
+  /** Среден резултат от тях; null, ако няма */
+  avgScorePercent: number | null;
   streakDays: number;
   weakAreasResolved: string[];
   weakAreasToFocus: string[];
@@ -72,7 +88,7 @@ export function buildWeeklyDigestHtml(data: WeeklyDigestData): string {
   const {
     studentName,
     weekNumber,
-    studyHours,
+    activeDays,
     testsCompleted,
     avgScorePercent,
     streakDays,
@@ -81,12 +97,15 @@ export function buildWeeklyDigestHtml(data: WeeklyDigestData): string {
     adviceForParent
   } = data;
 
+  const safeStudentName = escapeHtml(studentName);
+  const safeAdvice = escapeHtml(adviceForParent);
+
   const resolvedHtml =
     weakAreasResolved.length > 0
       ? weakAreasResolved
           .map(
             (w) =>
-              `<li style="margin-bottom: 6px; color: #15803d;"><strong>✓ ${w}</strong> — преодолян дефицит</li>`
+              `<li style="margin-bottom: 6px; color: #15803d;"><strong>✓ ${escapeHtml(w)}</strong> — преодолян дефицит</li>`
           )
           .join('')
       : `<li style="color: #64748b;">Продължава работата по затвърждаване на основните теми.</li>`;
@@ -96,7 +115,7 @@ export function buildWeeklyDigestHtml(data: WeeklyDigestData): string {
       ? weakAreasToFocus
           .map(
             (w) =>
-              `<li style="margin-bottom: 6px; color: #b45309;"><strong>• ${w}</strong> — препоръчва се преговор</li>`
+              `<li style="margin-bottom: 6px; color: #b45309;"><strong>• ${escapeHtml(w)}</strong> — препоръчва се преговор</li>`
           )
           .join('')
       : `<li style="color: #64748b;">Няма регистрирани сериозни пропуски тази седмица.</li>`;
@@ -112,7 +131,7 @@ export function buildWeeklyDigestHtml(data: WeeklyDigestData): string {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Седмичен отчет от StudyBG за ${studentName}</title>
+  <title>Седмичен отчет от StudyBG за ${safeStudentName}</title>
 </head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #0f172a;">
   <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);">
@@ -123,7 +142,7 @@ export function buildWeeklyDigestHtml(data: WeeklyDigestData): string {
           StudyBG • Седмичен напредък
         </span>
         <h1 style="margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2;">
-          Седмица ${weekNumber}: Отчет за ${studentName}
+          Седмица ${Number(weekNumber) || 1}: Отчет за ${safeStudentName}
         </h1>
         <p style="margin: 8px 0 0 0; font-size: 14px; opacity: 0.95;">
           Официална подготовка за ДЗИ (Матура) и ДИППК по стандартите на МОН
@@ -135,25 +154,25 @@ export function buildWeeklyDigestHtml(data: WeeklyDigestData): string {
     <tr>
       <td style="padding: 28px 24px;">
         <p style="font-size: 15px; line-height: 1.6; color: #334155; margin-top: 0;">
-          Здравейте, представяме Ви обобщение на учебната активност и напредъка на <strong>${studentName}</strong> през изминалата седмица.
+          Здравейте, представяме Ви обобщение на учебната активност и напредъка на <strong>${safeStudentName}</strong> през изминалата седмица.
         </p>
 
         <!-- Stats Grid -->
         <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 20px 0;">
           <tr>
             <td width="25%" style="padding: 12px; background-color: #f1f5f9; border-radius: 12px; text-align: center;">
-              <span style="display: block; font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Време</span>
-              <strong style="font-size: 20px; color: #0a4b82;">${studyHours} ч.</strong>
+              <span style="display: block; font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Активни дни</span>
+              <strong style="font-size: 20px; color: #0a4b82;">${activeDays} от 7</strong>
             </td>
             <td width="4%"></td>
             <td width="25%" style="padding: 12px; background-color: #f1f5f9; border-radius: 12px; text-align: center;">
-              <span style="display: block; font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Тестове</span>
+              <span style="display: block; font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Симулации</span>
               <strong style="font-size: 20px; color: #168a46;">${testsCompleted}</strong>
             </td>
             <td width="4%"></td>
             <td width="25%" style="padding: 12px; background-color: #f1f5f9; border-radius: 12px; text-align: center;">
               <span style="display: block; font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Успеваемост</span>
-              <strong style="font-size: 20px; color: #0a4b82;">${avgScorePercent}%</strong>
+              <strong style="font-size: 20px; color: #0a4b82;">${avgScorePercent === null ? '—' : `${avgScorePercent}%`}</strong>
             </td>
             <td width="4%"></td>
             <td width="25%" style="padding: 12px; background-color: #fef3c7; border-radius: 12px; text-align: center;">
@@ -166,7 +185,7 @@ export function buildWeeklyDigestHtml(data: WeeklyDigestData): string {
         <!-- Overcome Deficits -->
         <div style="margin-top: 24px; padding: 16px; border-left: 4px solid #168a46; background-color: #f0fdf4; border-radius: 0 12px 12px 0;">
           <h3 style="margin: 0 0 10px 0; font-size: 14px; font-weight: 700; color: #166534; text-transform: uppercase; letter-spacing: 0.5px;">
-            👏 Преодолени пропуски тази седмица:
+            👏 Преодолени пропуски:
           </h3>
           <ul style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5;">
             ${resolvedHtml}
@@ -189,7 +208,7 @@ export function buildWeeklyDigestHtml(data: WeeklyDigestData): string {
             💡 Препоръка от образователния ментор:
           </h3>
           <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #475569;">
-            ${adviceForParent}
+            ${safeAdvice}
           </p>
         </div>
 
@@ -279,18 +298,28 @@ async function dispatchViaResend(payload: {
  */
 export const mailingService = {
   /**
-   * Get the last email address the student used on this device
+   * Get the last email address the student used on this device (only if functional preferences are allowed)
    */
   getLastUsedEmail(): string {
-    return localStorage.getItem(LOCAL_STORAGE_RECENT_EMAIL_KEY) || '';
+    try {
+      if (!isFunctionalAllowed(readCurrentConsentPrefs())) return '';
+      return localStorage.getItem(LOCAL_STORAGE_RECENT_EMAIL_KEY) || '';
+    } catch {
+      return '';
+    }
   },
 
   /**
-   * Remember an email address for fast autofill
+   * Remember an email address for fast autofill (only when functional preferences consent is granted)
    */
   saveLastUsedEmail(email: string): void {
-    if (email && email.includes('@')) {
-      localStorage.setItem(LOCAL_STORAGE_RECENT_EMAIL_KEY, email.trim());
+    try {
+      if (!isFunctionalAllowed(readCurrentConsentPrefs())) return;
+      if (email && email.includes('@')) {
+        localStorage.setItem(LOCAL_STORAGE_RECENT_EMAIL_KEY, email.trim());
+      }
+    } catch {
+      // ignore storage errors
     }
   },
 
@@ -316,6 +345,8 @@ export const mailingService = {
    * Генерира приветствен HTML имейл при абонамент за седмичния бюлетин на StudyBG
    */
   generateWelcomeNewsletterHtml(email: string, grade: string): string {
+    const safeEmail = escapeHtml(email);
+    const safeGrade = escapeHtml(grade);
     return `
 <!DOCTYPE html>
 <html>
@@ -336,12 +367,12 @@ export const mailingService = {
 <body>
   <div class="card">
     <div class="header">
-      <span class="badge">StudyBG Седмичен Бюлетин • ${grade}</span>
+      <span class="badge">StudyBG Седмичен Бюлетин • ${safeGrade}</span>
       <h1 class="title">Добре дошъл в седмичната подготовка на StudyBG!</h1>
     </div>
     <div class="body">
       <p style="font-size: 14px; color: #334155;">
-        Здравей! Твоят имейл <strong>${email}</strong> е записан за седмичния учебен бюлетин с фокус <strong>${grade}</strong>.
+        Здравей! Твоят имейл <strong>${safeEmail}</strong> е записан за седмичния учебен бюлетин с фокус <strong>${safeGrade}</strong>.
       </p>
       <p style="font-size: 13px; color: #475569;">
         Какво можеш да използваш още днес в платформата:
@@ -505,18 +536,18 @@ export const mailingService = {
 <body>
   <div class="card">
     <div class="header">
-      <span class="badge">StudyBG • ${lesson.subject} • ${lesson.grade}</span>
-      <h1 class="title">${lesson.title}</h1>
+      <span class="badge">StudyBG • ${escapeHtml(lesson.subject)} • ${escapeHtml(lesson.grade)}</span>
+      <h1 class="title">${escapeHtml(lesson.title)}</h1>
     </div>
     <div class="body">
-      ${customNote ? `<div class="note-box"><strong>Бележка:</strong> ${customNote}</div>` : ''}
+      ${customNote ? `<div class="note-box"><strong>Бележка:</strong> ${escapeHtml(customNote)}</div>` : ''}
 
       ${includeSummary ? `
         <div class="section-title">Синтезиран конспект</div>
-        <p class="overview">${lesson.summary.overview}</p>
+        <p class="overview">${escapeHtml(lesson.summary.overview)}</p>
         <div class="section-title">Ключови акценти</div>
         <ul>
-          ${lesson.summary.keyPoints.map(p => `<li>${p}</li>`).join('')}
+          ${lesson.summary.keyPoints.map(p => `<li>${escapeHtml(p)}</li>`).join('')}
         </ul>
       ` : ''}
 
@@ -524,8 +555,8 @@ export const mailingService = {
         <div class="section-title">Ключови термини, дати и формули</div>
         ${lesson.summary.formulasOrDates.map(f => `
           <div class="formula-row">
-            <span class="formula-label">${f.label}</span>
-            <span class="formula-val">${f.value}</span>
+            <span class="formula-label">${escapeHtml(f.label)}</span>
+            <span class="formula-val">${escapeHtml(f.value)}</span>
           </div>
         `).join('')}
       ` : ''}
@@ -533,7 +564,7 @@ export const mailingService = {
       ${includeGoldenRule ? `
         <div class="golden-rule">
           <div class="golden-title">🌟 Златно правило за Отличен (6.00)</div>
-          <p class="golden-text">${lesson.summary.examGoldenRule}</p>
+          <p class="golden-text">${escapeHtml(lesson.summary.examGoldenRule)}</p>
         </div>
       ` : ''}
 
@@ -598,21 +629,21 @@ export const mailingService = {
   <div class="card">
     <div class="header">
       <span class="badge">StudyBG • Изпитен репорт</span>
-      <h1 class="title">${testResult.lessonTitle}</h1>
+      <h1 class="title">${escapeHtml(testResult.lessonTitle)}</h1>
     </div>
     <div class="body">
-      ${customNote ? `<div class="note-box"><strong>Бележка от ученика:</strong> ${customNote}</div>` : ''}
+      ${customNote ? `<div class="note-box"><strong>Бележка от ученика:</strong> ${escapeHtml(customNote)}</div>` : ''}
 
       <div class="score-card">
         <div class="grade-number">${testResult.gradeBg.toFixed(2)}</div>
         <div class="grade-label">${gradeText}</div>
-        <div class="points">Резултат: ${testResult.score} от общо ${testResult.total} точки (${Math.round((testResult.score / testResult.total) * 100)}%)</div>
+        <div class="points">Резултат: ${Number(testResult.score) || 0} от общо ${Number(testResult.total) || 0} точки (${Math.round(((Number(testResult.score) || 0) / Math.max(1, Number(testResult.total) || 1)) * 100)}%)</div>
       </div>
 
       ${testResult.missedQuestions && testResult.missedQuestions.length > 0 ? `
         <div class="section-title">Въпроси за допълнителен преговор:</div>
         <ul>
-          ${testResult.missedQuestions.map(q => `<li>${q}</li>`).join('')}
+          ${testResult.missedQuestions.map(q => `<li>${escapeHtml(q)}</li>`).join('')}
         </ul>
         <p style="font-size: 12px; color: #64748b;">Всички сбъркани въпроси са автоматично запазени в Банката с грешки в сайта за персонализиран поправителен тест.</p>
       ` : `
@@ -752,12 +783,12 @@ export const mailingService = {
       `StudyBG • Седмичен отчет за ${digestData.studentName} (Седмица ${digestData.weekNumber})`,
       `Официална подготовка за ДЗИ (Матура) и ДИППК по стандартите на МОН`,
       '',
-      `• Време за подготовка: ${digestData.studyHours} ч.`,
-      `• Решени тестове и задачи: ${digestData.testsCompleted}`,
-      `• Средна успеваемост: ${digestData.avgScorePercent}%`,
+      `• Активни дни през последните 7 дни: ${digestData.activeDays}`,
+      `• Решени изпитни симулации: ${digestData.testsCompleted}`,
+      `• Среден резултат: ${digestData.avgScorePercent === null ? 'няма решена симулация' : `${digestData.avgScorePercent}%`}`,
       `• Поредица (Streak): ${digestData.streakDays} дни`,
       '',
-      'Преодолени пропуски тази седмица:',
+      'Преодолени пропуски:',
       ...(digestData.weakAreasResolved.length > 0
         ? digestData.weakAreasResolved.map((w) => `✓ ${w}`)
         : ['• Продължава работата по затвърждаване на основните теми.']),
@@ -796,7 +827,7 @@ export const mailingService = {
     return {
       success: true,
       deliveredVia: 'mailto',
-      message: `Седмичният отчет за ${digestData.studentName} е подготвен за ${cleanEmail} (прегледайте го или го изпратете през имейл клиента).`,
+      message: `Седмичният отчет за ${digestData.studentName} НЕ беше изпратен автоматично. Подготвен е за ${cleanEmail}: изпратете го през имейл програмата си.`,
       previewHtml: html,
       mailtoUrl,
       plainText

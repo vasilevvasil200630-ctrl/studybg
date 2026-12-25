@@ -21,11 +21,12 @@ import {
   Printer,
   Copy,
   Check,
-  Mail,
+  Send,
   Settings,
   RefreshCw
 } from 'lucide-react';
 import { authService, getCachedGoogleProfile } from '../services/authService';
+import { analyticsService } from '../services/analyticsService';
 import {
   COOKIE_CONSENT_UPDATED_EVENT,
   COOKIE_STORAGE_KEY,
@@ -57,60 +58,66 @@ const STORAGE_REGISTRY: StorageRegistryEntry[] = [
     keyName: 'studybg_cookie_consent',
     category: 'Строго необходим',
     purpose: 'Съхранява избора ви за настройки на бисквитките и потвърждението по чл. 25в от ЗЗЛД',
-    retention: '1 година'
+    retention: '12 месеца (365 дни)'
   },
   {
-    keyName: 'studybg_user_progress_v1 / studybg_study_progress_v1',
-    category: 'Функционален',
-    purpose: 'Запазва прогреса в „Моят План за 6.00“, дневната серия (Streak), XP точките, значките и целевата оценка за ДЗИ/ДИППК',
+    keyName: 'studybg_study_progress_v1 / studybg_mastered_lessons',
+    category: 'Строго необходим',
+    purpose: 'Запазва прогреса в „Моят План за 6.00“, дневната серия (Streak), XP точките, значките и целевата оценка (чл. 5, пар. 3 ePrivacy — услуга по искане на потребителя)',
     retention: 'До изчистване'
   },
   {
-    keyName: 'studybg_leitner_cards_v1 / studybg_flashcards_mastered_v1',
-    category: 'Функционален',
+    keyName: 'studybg_leitner_cards_v1 / studybg_flashcards_mastered_v1 / studybg_flashcards_review_v1',
+    category: 'Строго необходим',
     purpose: 'Съхранява разпределението на флаш картите в 5-те кутии на Лайтнер (Spaced Repetition) и датите за следващ преговор',
     retention: 'До изчистване'
   },
   {
-    keyName: 'studybg_parent_portal_v1',
-    category: 'Функционален',
-    purpose: 'Съхранява 6-знаковия код за Родителския портал (MP-XXXXXX), свързания родителски имейл и историята на седмичния дайджест',
-    retention: 'До прекъсване на връзката / изчистване'
-  },
-  {
-    keyName: 'studybg_student_profile_v1 / studybg_topic_mastery_v1',
-    category: 'Функционален',
-    purpose: 'Запазва избрания клас (8.–12. клас), профилиращите предмети за матура и усвояемостта по теми от програмата на МОН',
-    retention: 'До изчистване'
-  },
-  {
-    keyName: 'studybg_exam_history / studybg_exam_mistakes_v1',
-    category: 'Функционален',
-    purpose: 'Съхранява хронологията, точките и сгрешените въпроси от проведените 100-точкови изпитни симулации по формата на МОН',
-    retention: 'До изчистване'
-  },
-  {
-    keyName: 'studybg_error_bank',
-    category: 'Функционален',
-    purpose: 'Запазва сгрешените тестови въпроси за генериране на персонализиран поправителен тест за 6.00',
-    retention: 'До изчистване'
-  },
-  {
-    keyName: 'studybg_engagement_stats_v1 / studybg_feedback_history_v1',
-    category: 'Функционален',
-    purpose: 'Локална статистика за активно учебно време по раздели („Къде отделяш най-много време“) и подадени сигнали/обратна връзка',
-    retention: 'До изчистване'
-  },
-  {
-    keyName: 'sb-*-auth-token / studybg_cached_google_profile_v1',
+    keyName: 'studybg_student_profile_v1 / studybg_topic_mastery_v1 / studybg_diagnostic_v1',
     category: 'Строго необходим',
-    purpose: 'Криптирана OAuth 2.0 (PKCE) сесия и кеш на потребителския профил при доброволен вход с Google за облачна синхронизация',
-    retention: 'До изход от профила'
+    purpose: 'Запазва избрания клас (8.–12. клас), профилиращите предмети, входната диагностика и усвояемостта по теми от програмата на МОН',
+    retention: 'До изчистване'
+  },
+  {
+    keyName: 'studybg_exam_history / studybg_exam_mistakes_v1 / studybg_oral_exam_history_v1 / studybg_oral_gradebook',
+    category: 'Строго необходим',
+    purpose: 'Съхранява хронологията, точките и сгрешените въпроси от писмените и устните изпитни симулации по формата на МОН',
+    retention: 'До изчистване'
+  },
+  {
+    keyName: 'studybg_error_bank / studybg_lesson_notes_v1_* / studybg_essay_draft_*',
+    category: 'Строго необходим',
+    purpose: 'Запазва Банката с грешки за поправителен тест, личните бележки към уроците и черновите на есета локално в браузъра',
+    retention: 'До изчистване'
+  },
+  {
+    keyName: 'sb-*-auth-token / sb-*-code-verifier / studybg_cached_google_profile_v1',
+    category: 'Строго необходим',
+    purpose: 'Криптирана OAuth 2.0 (PKCE) сесия и кеш на потребителския профил при доброволен вход с Google (или 30-дневна анонимна квотна сесия при ползване на облачен ИИ)',
+    retention: 'До изход / 30 дни при неактивност'
+  },
+  {
+    keyName: 'studybg-pwa-v4 / studybg-assets-v4',
+    category: 'Строго необходим',
+    purpose: 'Service Worker кеш за мигновено зареждане и работа на конспектите и свитъците с формули без интернет',
+    retention: 'До обновяване на версията'
+  },
+  {
+    keyName: 'studybg_engagement_stats_v1 / studybg_last_used_email',
+    category: 'Функционален',
+    purpose: 'Локална статистика за активно учебно време по раздели („Къде отделяш най-много време“) и запомняне на последно въведен имейл (активни само при разрешени Функционални предпочитания)',
+    retention: 'До оттегляне / изчистване'
+  },
+  {
+    keyName: 'studybg_parent_portal_v1 / studybg_feedback_history_v1',
+    category: 'По избор (Съгласие)',
+    purpose: 'Съхранява 6-знаковия код за Родителския портал (MP-XXXXXX), свързания родителски имейл за седмичен дайджест и подадените сигнали за обратна връзка',
+    retention: 'До прекъсване на връзката / изчистване'
   },
   {
     keyName: 'studybg_newsletter_subscribers',
     category: 'По избор (Съгласие)',
-    purpose: 'Помни статуса на абонамент за седмичния изпитен бюлетин за ДЗИ и гимназиален етап',
+    purpose: 'Помни статуса на абонамент за седмичния изпитен бюлетин за НВО, ДЗИ и гимназиален етап',
     retention: 'До отписване'
   },
   {
@@ -120,15 +127,9 @@ const STORAGE_REGISTRY: StorageRegistryEntry[] = [
     retention: 'До изчистване'
   },
   {
-    keyName: 'studybg-pwa-v4 / studybg-assets-v4',
-    category: 'Строго необходим',
-    purpose: 'Service Worker кеш за мигновено зареждане и работа на конспектите и свитъците с формули без интернет',
-    retention: 'До обновяване на версията'
-  },
-  {
     keyName: '_ga, _ga_NS76N3C6PP',
     category: 'Аналитичен (само със съгласие)',
-    purpose: 'Google Analytics 4 — агрегирана статистика за посещенията със забранена рекламна персонализация (allow_google_signals: false)',
+    purpose: 'Google Analytics 4 — агрегирана статистика за посещенията с Google Consent Mode v2 (ad_storage/ad_user_data/ad_personalization: denied, allow_google_signals: false)',
     retention: 'До 2 години (или до оттегляне)'
   },
   {
@@ -167,6 +168,8 @@ export const LegalPoliciesModal: React.FC<LegalPoliciesModalProps> = ({
   const [gdprRequesterEmail, setGdprRequesterEmail] = useState('');
   const [gdprRequesterNote, setGdprRequesterNote] = useState('');
   const [copiedGdprTemplate, setCopiedGdprTemplate] = useState(false);
+  const [isSubmittingGdprRequest, setIsSubmittingGdprRequest] = useState(false);
+  const [submittedGdprRequest, setSubmittedGdprRequest] = useState(false);
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -235,6 +238,32 @@ export const LegalPoliciesModal: React.FC<LegalPoliciesModalProps> = ({
     }
   };
 
+  const handleSubmitGdprTemplate = async () => {
+    setIsSubmittingGdprRequest(true);
+    try {
+      const res = await analyticsService.submitFeedback({
+        rating: 5,
+        category: 'ux_issue',
+        message: generatedGdprRequestText,
+        email: effectiveEmail || undefined,
+        section: `gdpr-${gdprRequestType}`,
+        dwellSecondsOnPage: 0
+      });
+      setSubmittedGdprRequest(res.savedToCloud);
+      setGdprActionNotice(
+        res.savedToCloud
+          ? { type: 'success', text: 'Вашето GDPR заявление беше изпратено до StudyBG.' }
+          : {
+              type: 'info',
+              text: 'Заявлението НЕ беше изпратено — няма връзка с облака. Опитайте отново по-късно или копирайте текста. Данните в това устройство можете да изтриете веднага от бутоните по-горе.'
+            }
+      );
+      setTimeout(() => setSubmittedGdprRequest(false), 4000);
+    } finally {
+      setIsSubmittingGdprRequest(false);
+    }
+  };
+
   /**
    * Art. 15 & Art. 20 GDPR — Right of Access & Data Portability (Export all account & local user data as JSON)
    */
@@ -276,21 +305,32 @@ export const LegalPoliciesModal: React.FC<LegalPoliciesModalProps> = ({
   };
 
   const handleSwitchToNecessaryOnlyCookies = () => {
-    const prefs = buildConsent({ functional: false, analytics: false, ageConfirmed: true });
+    const analyticsWasLoaded = Boolean(
+      typeof document !== 'undefined' &&
+        (document.getElementById('studybg-ga-script') || document.getElementById('studybg-clarity-script'))
+    );
+    const prefs = buildConsent({ functional: false, analytics: false, ageConfirmed: false });
     try {
       localStorage.setItem(COOKIE_STORAGE_KEY, JSON.stringify(prefs));
     } catch {
       // ignore storage errors
     }
     clearAnalyticsCookies();
-    setCookieStatusVersion((v) => v + 1);
     if (typeof window !== 'undefined') {
+      const w = window as unknown as { gtag?: (...args: unknown[]) => void };
+      if (typeof w.gtag === 'function') {
+        w.gtag('consent', 'update', { analytics_storage: 'denied' });
+      }
       window.dispatchEvent(new CustomEvent(COOKIE_CONSENT_UPDATED_EVENT, { detail: prefs }));
     }
+    setCookieStatusVersion((v) => v + 1);
     setGdprActionNotice({
       type: 'success',
-      text: 'Съгласието за аналитични бисквитки беше оттеглено и всички бисквитки на GA4/Clarity бяха изчистени.'
+      text: 'Съгласието за аналитични и функционални бисквитки беше оттеглено и всички бисквитки на GA4/Clarity бяха изчистени.'
     });
+    if (analyticsWasLoaded && typeof window !== 'undefined') {
+      window.location.reload();
+    }
   };
 
   const handleOpenCookieBannerFromModal = () => {
@@ -472,7 +512,7 @@ export const LegalPoliciesModal: React.FC<LegalPoliciesModalProps> = ({
                   <span>Европейска защита на акаунта и личните данни (Privacy by Design — чл. 25 и чл. 32 от GDPR)</span>
                 </div>
                 <p>
-                  StudyBG е проектирана с минимализиране на данните за ученици (8.–12. клас), родители и учители. Всички 1540 учебни конспекта, флаш карти по системата на Лайтнер, лаборатории и 100-точкови симулатори за ДЗИ и ДИППК се използват <strong>без задължителна регистрация, без ЕГН, телефон или геолокация</strong>. Когато пожелаете да синхронизирате прогреса си между устройства чрез <strong>„Вход с Google“</strong>, вашият акаунт е защитен с криптиран протокол <strong>OAuth 2.0 (PKCE)</strong> и изолация <strong>Row-Level Security (RLS)</strong>.
+                  StudyBG е проектирана с минимализиране на данните за ученици (8.–12. клас), родители и учители. Всички 1547 учебни конспекта, 9354 тестови въпроса, флаш карти по системата на Лайтнер, лаборатории и 100-точкови симулатори за ДЗИ и ДИППК се използват <strong>без задължителна регистрация, без ЕГН, телефон или геолокация</strong>. Когато пожелаете да синхронизирате прогреса си между устройства чрез <strong>„Вход с Google“</strong>, вашият акаунт е защитен с криптиран протокол <strong>OAuth 2.0 (PKCE)</strong> и изолация <strong>Row-Level Security (RLS)</strong>.
                 </p>
               </div>
 
@@ -570,7 +610,7 @@ export const LegalPoliciesModal: React.FC<LegalPoliciesModalProps> = ({
                     <strong>Минимален обхват на данните в профила и облачна синхронизация:</strong> В таблицата <code className="text-xs tabular-nums">public.user_profiles</code> се записват единствено базовите идентификатори от Google профила ви (<code className="text-xs tabular-nums">user_id</code>, име, имейл и адрес на профилна снимка) заедно с учебния ви прогрес в JSONB полето <code className="text-xs tabular-nums">study_progress</code> (усвоени уроци, XP точки, дневна серия Streak, 5-те кутии на Лайтнер за флаш карти, Банка с грешки и история на изпитните симулации) с единствена цел синхронизация между вашите устройства (чл. 6, ал. 1, б. „б“ от GDPR).
                   </li>
                   <li>
-                    <strong>Родителски портал (<code className="text-xs tabular-nums">MP-XXXXXX</code>) и Седмичен родителски дайджест:</strong> В секция „Моят План за 6.00“ ученикът може по желание да генерира 6-знаков код за сдвояване с родител и да въведе родителски имейл за автоматичен седмичен отчет за напредъка (решени задачи, точност в %, усвоени флаш карти в Кутия 5 на Лайтнер и слаби теми за фокус). Имейлът се използва <strong>единствено за изпращане на седмичния образователен отчет</strong> и може да бъде премахнат с 1 клик („Прекъсни връзката“) по всяко време.
+                    <strong>Родителски портал (<code className="text-xs tabular-nums">MP-XXXXXX</code>) и Седмичен родителски дайджест:</strong> В секция „Моят План за 6.00“ ученикът може по желание да въведе родителски имейл и да изпрати с бутон отчет за напредъка (решени задачи, точност в %, усвоени флаш карти в Кутия 5 на Лайтнер и слаби теми за фокус). Имейлът се използва <strong>единствено за изпращане на седмичния образователен отчет</strong> и може да бъде премахнат с 1 клик („Прекъсни връзката“) по всяко време.
                   </li>
                   <li>
                     <strong>Криптирана изолация на ниво ред (Row-Level Security — Чл. 32 от GDPR):</strong> Базата данни в Supabase PostgreSQL прилага строги правила за достъп (<code className="text-xs tabular-nums">user_id = auth.uid()</code>), при които всеки потребител може да чете, обновява или изтрива единствено собствения си профил чрез криптографски подписан JWT токен по TLS 1.3.
@@ -583,40 +623,48 @@ export const LegalPoliciesModal: React.FC<LegalPoliciesModalProps> = ({
 
               <section className="space-y-2">
                 <h3 className="text-base font-bold text-slate-900">
-                  3. Обработващи лични данни и технологични партньори (Чл. 28 от GDPR)
+                  3. Обработващи лични данни, международни трансфери и срокове на съхранение (Чл. 13, Чл. 28 и Глава V от GDPR)
                 </h3>
                 <p>
-                  StudyBG не продава и не предоставя данни на рекламни мрежи. За техническото функциониране на облачните, имейл и ИИ функции използваме следните сертифицирани инфраструктурни партньори при спазване на Стандартните договорни клаузи на Европейската комисия (SCCs):
+                  StudyBG не продава и не предоставя данни на рекламни мрежи. За техническото функциониране на облачните, имейл и ИИ функции използваме следните сертифицирани инфраструктурни партньори. Когато обработването включва пренос на данни към САЩ, то се осъществява на основание <strong>Решението за адекватност по Рамката за поверителност на данните между ЕС и САЩ (EU–U.S. Data Privacy Framework — чл. 45 от GDPR)</strong> и <strong>Стандартните договорни клаузи на Европейската комисия (SCCs — чл. 46 от GDPR)</strong>:
                 </p>
                 <ul className="list-disc list-inside space-y-1.5 pl-1">
                   <li>
-                    <strong>Supabase Inc.</strong> — управлявана PostgreSQL база данни и OAuth 2.0 автентикация със строга Row-Level Security (RLS) защита за облачните потребителски профили (<code className="text-xs tabular-nums">user_profiles</code>), историята на изпитните симулации (<code className="text-xs tabular-nums">exam_attempts</code>) и абонатите на бюлетина;
+                    <strong>Supabase Inc.</strong> — управлявана PostgreSQL база данни и OAuth 2.0 (PKCE) автентикация със строга Row-Level Security (RLS) защита за облачните потребителски профили (<code className="text-xs tabular-nums">user_profiles</code> — пазят се до изтриване на профила), историята на изпитните симулации (<code className="text-xs tabular-nums">exam_attempts</code>) и абонатите на бюлетина (до отписване). Анонимните технически сесии за защита на ИИ квотите се изтриват автоматично след <strong>30 дни неактивност</strong>;
                   </li>
                   <li>
-                    <strong>Vercel Inc.</strong> — облачен хостинг, Serverless API функции (<code className="text-xs tabular-nums">/api/send-email</code>) и глобална доставка (CDN) с принудително HTTPS/TLS 1.3 криптиране;
+                    <strong>Vercel Inc.</strong> — облачен хостинг, Serverless API функции (<code className="text-xs tabular-nums">/api/send-email</code> със защита срещу междусайтови заявки <code className="text-xs">Sec-Fetch-Site</code>) и глобална доставка (CDN) с принудително HTTPS/TLS 1.3 криптиране;
                   </li>
                   <li>
-                    <strong>Resend Inc.</strong> — защитен транзакционен имейл сървър за изпращане на Седмичния родителски дайджест (Parent Portal) и потвърждения за учебния бюлетин;
+                    <strong>Resend Inc.</strong> — защитен транзакционен имейл сървър за изпращане на Седмичния родителски дайджест (Parent Portal), конспекти по заявка и потвърждения за учебния бюлетин;
                   </li>
                   <li>
-                    <strong>Google Ireland Limited (Google OAuth 2.0 & Google Gemini API)</strong> — сигурна идентификация при вход с Google акаунт и обработка на учебен текст/ръкопис по заявка на потребителя;
+                    <strong>Google Ireland Limited (Google OAuth 2.0 PKCE & Google Gemini API)</strong> — сигурна идентификация при вход с Google акаунт и обработка на учебен текст/ръкопис в реално време по заявка на потребителя;
                   </li>
                   <li>
-                    <strong>Google Ireland Limited (Google Analytics 4)</strong> — агрегирана статистика за посещенията със забранени рекламни сигнали (<code className="text-xs tabular-nums">allow_google_signals: false</code>), зареждана само след изрично съгласие;
+                    <strong>Google Ireland Limited (Google Analytics 4)</strong> — агрегирана статистика за посещенията с Google Consent Mode v2 (<code className="text-xs tabular-nums">ad_storage: 'denied'</code>, <code className="text-xs tabular-nums">allow_google_signals: false</code>), която <strong>не се зарежда в HTML кода преди изрично съгласие</strong>;
                   </li>
                   <li>
-                    <strong>Microsoft Ireland Operations Limited (Microsoft Clarity)</strong> — анонимизирани топлинни карти на интерфейса, зареждани само след изрично съгласие.
+                    <strong>Microsoft Ireland Operations Limited (Microsoft Clarity)</strong> — анонимизирани топлинни карти на интерфейса, зареждани само след изрично съгласие. Записът за съгласие за бисквитки е със срок на валидност <strong>12 месеца (365 дни)</strong>.
                   </li>
                 </ul>
               </section>
 
               <section className="space-y-2">
                 <h3 className="text-base font-bold text-slate-900">
-                  4. Възрастова граница за дигитално съгласие и защита на ученици (Чл. 8 от GDPR и чл. 25в от ЗЗЛД)
+                  4. Възрастова граница за дигитално съгласие и специална защита на деца (Чл. 8 от GDPR и чл. 25в от ЗЗЛД)
                 </h3>
                 <p>
-                  Съгласно <strong>чл. 25в от българския Закон за защита на личните данни (ЗЗЛД)</strong> минималната възраст за самостоятелно даване на съгласие за услуги на информационното общество в Република България е <strong>14 години</strong>. Тъй като StudyBG е специализирана за ученици в <strong>гимназиален етап (8.–12. клас, 14–19 г.), ДЗИ и ДИППК</strong>, гимназистите над 14 г. могат да управляват своя избор самостоятелно. Посетители под 14-годишна възраст могат да използват свободно всички учебни модули с настройка <strong>„Само необходими“</strong>, а съгласието за опционална аналитика или имейл абонамент за лица под 14 г. се дава от родител или законен настойник.
+                  Съгласно <strong>чл. 8 от GDPR</strong> и <strong>чл. 25в от българския Закон за защита на личните данни (ЗЗЛД)</strong> минималната възраст за самостоятелно даване на съгласие за услуги на информационното общество в Република България е <strong>14 години</strong>:
                 </p>
+                <ul className="list-disc list-inside space-y-1.5 pl-1">
+                  <li>
+                    <strong>За ученици под 14 г. (напр. новоприети осмокласници на 13 г. и по-малки посетители):</strong> Всички уроци, тестове, флаш карти по Лайтнер и изпитни симулатори са напълно достъпни локално без регистрация при настройка <strong>„Само необходими“</strong> (без никакви аналитични тракери и без предварително отметнати полета съгласно решение на СЕС по дело <em>Planet49, C-673/17</em>). Включването на опционална аналитика, абонамент за бюлетин или свързване на облачен профил за лица под 14 г. се извършва единствено със съгласието или съдействието на родител/настойник.
+                  </li>
+                  <li>
+                    <strong>За гимназисти на 14 и повече години (8.–12. клас, ДЗИ и ДИППК):</strong> Учениците могат самостоятелно да управляват настройките си за поверителност и по всяко време да оттеглят съгласието си с 1 клик (чл. 7, пар. 3 от GDPR).
+                  </li>
+                </ul>
               </section>
 
               {/* Interactive Formal GDPR Request Generator (ported from MaturaPlus PrivacyHubClient) */}
@@ -677,38 +725,51 @@ export const LegalPoliciesModal: React.FC<LegalPoliciesModalProps> = ({
                   />
                 </div>
 
-                <pre className="p-3 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-700 whitespace-pre-wrap font-mono leading-relaxed">
+                <div
+                  role="region"
+                  aria-label="Преглед на генерираното заявление по GDPR"
+                  className="p-3 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-700 whitespace-pre-wrap font-mono leading-relaxed"
+                >
                   {generatedGdprRequestText}
-                </pre>
+                </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={handleCopyGdprTemplate}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                    onClick={handleSubmitGdprTemplate}
+                    disabled={isSubmittingGdprRequest}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
                   >
-                    {copiedGdprTemplate ? (
+                    {submittedGdprRequest ? (
                       <>
                         <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Заявлението е копирано!</span>
+                        <span>Заявлението е изпратено!</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Копирай текста на заявлението</span>
+                        <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{isSubmittingGdprRequest ? 'Изпращане...' : 'Изпрати директно към StudyBG'}</span>
                       </>
                     )}
                   </button>
 
-                  <a
-                    href={`mailto:privacy@studybg.eu?subject=${encodeURIComponent(
-                      `GDPR Заявление (${GDPR_REQUEST_LABELS[gdprRequestType].article})`
-                    )}&body=${encodeURIComponent(generatedGdprRequestText)}`}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition-colors"
+                  <button
+                    type="button"
+                    onClick={handleCopyGdprTemplate}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition-colors cursor-pointer"
                   >
-                    <Mail className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
-                    <span>Отвори в имейл клиент</span>
-                  </a>
+                    {copiedGdprTemplate ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                        <span>Заявлението е копирано!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
+                        <span>Копирай текста</span>
+                      </>
+                    )}
+                  </button>
                 </div>
               </section>
 
@@ -763,7 +824,7 @@ export const LegalPoliciesModal: React.FC<LegalPoliciesModalProps> = ({
                     <strong>AI Оценител на Есе и Интерпретативно съчинение (Задача 41 в 100т. Симулатор за ДЗИ):</strong> Използва генеративен езиков модел (<em>Google Gemini</em>) за ориентировъчен анализ по 4-те критерия на МОН (К1: Литературни/философски компетентности, К2: Смислова свързаност, К3: Езикови норми, К4: Правопис и пунктуация).
                   </li>
                   <li>
-                    <strong>AI Ментор към учебните конспекти (1540 урока по МОН):</strong> Интерактивен академичен асистент във всеки урок, който отговаря на въпроси на ученика, извежда тези за матура и генерира примерни изпитни въпроси по темата.
+                    <strong>AI Ментор към учебните конспекти (1547 урока по МОН):</strong> Интерактивен академичен асистент във всеки урок, който отговаря на въпроси на ученика, извежда тези за матура и генерира примерни изпитни въпроси по темата.
                   </li>
                 </ul>
               </section>
@@ -799,7 +860,7 @@ export const LegalPoliciesModal: React.FC<LegalPoliciesModalProps> = ({
               <section className="space-y-2">
                 <h3 className="text-base font-bold text-slate-900">4. Точност и критична проверка на ИИ отговори</h3>
                 <p>
-                  Въпреки високата прецизност на езиковите модели, генеративният ИИ може в редки случаи да допусне фактически неточности. Поради това всички 1540 основни конспекта, дати, мирни договори, формули и „Златни правила за 6.00“ в StudyBG са <strong>статично верифицирани по програмите на МОН</strong> и служат като еталонна референция.
+                  Въпреки високата прецизност на езиковите модели, генеративният ИИ може в редки случаи да допусне фактически неточности. Поради това всички 1547 основни конспекта, дати, мирни договори, формули и „Златни правила за 6.00“ в StudyBG са <strong>статично верифицирани по програмите на МОН</strong> и служат като еталонна референция.
                 </p>
               </section>
             </div>
@@ -1022,7 +1083,7 @@ export const LegalPoliciesModal: React.FC<LegalPoliciesModalProps> = ({
               <section className="space-y-2">
                 <h3 className="text-base font-bold text-slate-900">1. Обхват на образователните услуги</h3>
                 <p>
-                  С използването на учебните инструменти (1540 конспекта, 9312 тестови въпроса, флаш карти по системата на Лайтнер, Родителски портал със седмичен дайджест, лаборатории по БЕЛ, STEM/Математика, История и География, 100-точков симулатор и SmartScan) потребителят приема настоящите Общи условия.
+                  С използването на учебните инструменти (1547 конспекта, 9354 тестови въпроса, флаш карти по системата на Лайтнер, Родителски портал със седмичен дайджест, лаборатории по БЕЛ, STEM/Математика, История и География, 100-точков симулатор и SmartScan) потребителят приема настоящите Общи условия.
                 </p>
               </section>
 

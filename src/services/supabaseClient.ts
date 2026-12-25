@@ -3,9 +3,28 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from './supabas
 
 export { isSupabaseConfigured };
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+/**
+ * Инициализира Supabase клиент с OAuth 2.0 Authorization Code + PKCE поток
+ * (без изтичане на access_token в URL #hash фрагмента — съгласно OWASP & чл. 32 GDPR).
+ */
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    flowType: 'pkce',
+    detectSessionInUrl: true,
+    persistSession: true,
+    autoRefreshToken: true
+  }
+});
 
 let sessionPromise: Promise<Session | null> | null = null;
+
+if (isSupabaseConfigured()) {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') {
+      sessionPromise = null;
+    }
+  });
+}
 
 /**
  * Връща активната сесия; ако няма — създава анонимен акаунт (без регистрация).

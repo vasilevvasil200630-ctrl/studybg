@@ -561,6 +561,38 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                       : 'Продължи с Google акаунт'}
                   </span>
                 </button>
+
+                {/* Pre-Sign-In GDPR Art. 13 & Art. 25v ZZLD Transparency Notice */}
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  При продължаване с Google се използва криптиран протокол <strong>OAuth 2.0 (PKCE)</strong> и в облака се съхраняват единствено базовият идентификатор, име, имейл, снимка и учебният прогрес за синхронизация между вашите устройства (чл. 6, ал. 1, б. „б“ и чл. 13 от GDPR). За ученици под 14 г. свързването на облачен профил се извършва със знанието на родител/настойник (чл. 25в ЗЗЛД).{' '}
+                  {onOpenPolicyModal && (
+                    <>
+                      Вижте{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenPolicyModal('privacy');
+                        }}
+                        className="text-blue-700 hover:underline font-semibold cursor-pointer"
+                      >
+                        Политиката за поверителност
+                      </button>{' '}
+                      и{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenPolicyModal('terms');
+                        }}
+                        className="text-blue-700 hover:underline font-semibold cursor-pointer"
+                      >
+                        Общите условия
+                      </button>
+                      .
+                    </>
+                  )}
+                </p>
               </div>
 
               {/* Benefits List */}

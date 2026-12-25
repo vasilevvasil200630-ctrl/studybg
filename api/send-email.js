@@ -35,6 +35,21 @@ function checkRateLimit(ip) {
 
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Vary', 'Sec-Fetch-Site');
+
+  // Защита срещу междусайтови заявки (Fetch Metadata Resource Isolation — OWASP / Web Security)
+  const secFetchSite = req.headers['sec-fetch-site'];
+  if (
+    typeof secFetchSite === 'string' &&
+    secFetchSite &&
+    !['same-origin', 'same-site', 'none'].includes(secFetchSite)
+  ) {
+    res.status(403).json({
+      error: 'forbidden_cross_site',
+      message: 'Междусайтовите заявки към имейл услугата не са разрешени.'
+    });
+    return;
+  }
 
   if (req.method === 'OPTIONS') {
     res.status(200).end();

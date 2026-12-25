@@ -41,12 +41,12 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   const [showSettings, setShowSettings] = useState<boolean>(false);
 
   const [savedConsent, setSavedConsent] = useState<CookiePreferences | null>(initialPrefs);
-  const [functionalConsent, setFunctionalConsent] = useState<boolean>(initialPrefs?.functional ?? true);
-  // Аналитиката е строго opt-in: GA4 и Clarity се зареждат САМО след изрично съгласие
+  // Съгласно решение на Съда на ЕС по дело C-673/17 (Planet49), предварително отметнати полета за
+  // незадължителни бисквитки или потвърждение на възрастта НЕ са допустими — всички започват от false.
+  const [functionalConsent, setFunctionalConsent] = useState<boolean>(initialPrefs?.functional ?? false);
+  // Аналитиката е строго opt-in: GA4 и Clarity се зареждат САМО след изрично съгласие + 14+ г. / родител
   const [analyticsConsent, setAnalyticsConsent] = useState<boolean>(initialPrefs?.analytics ?? false);
-  // StudyBG е насочена към гимназиален етап (8.–12. клас, 14–19 г.); по подразбиране отметката е активна,
-  // но в настройките може да бъде изключена (напр. за посетител под 14 г. без родител).
-  const [ageConfirmed, setAgeConfirmed] = useState<boolean>(initialPrefs?.ageConfirmed ?? true);
+  const [ageConfirmed, setAgeConfirmed] = useState<boolean>(initialPrefs?.ageConfirmed ?? false);
   const [ageError, setAgeError] = useState<string | null>(null);
   const bannerRef = useRef<HTMLDivElement | null>(null);
 
@@ -64,7 +64,11 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
         setSavedConsent(latest.prefs);
         setFunctionalConsent(latest.prefs.functional);
         setAnalyticsConsent(latest.prefs.analytics);
-        setAgeConfirmed(latest.prefs.ageConfirmed || true);
+        setAgeConfirmed(latest.prefs.ageConfirmed);
+      } else {
+        setFunctionalConsent(false);
+        setAnalyticsConsent(false);
+        setAgeConfirmed(false);
       }
       setAgeError(null);
       setIsVisible(true);
@@ -101,16 +105,16 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     const clarityId = /^[a-z0-9]+$/i.test(rawClarityId) ? rawClarityId : '';
 
     if (gaId && !document.getElementById('studybg-ga-script')) {
+      const inline = document.createElement('script');
+      inline.id = 'studybg-ga-config';
+      inline.text = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});gtag('js',new Date());gtag('config','${gaId}',{allow_google_signals:false,allow_ad_personalization_signals:false,anonymize_ip:true});`;
+      document.head.appendChild(inline);
+
       const s = document.createElement('script');
       s.id = 'studybg-ga-script';
       s.async = true;
       s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
       document.head.appendChild(s);
-
-      const inline = document.createElement('script');
-      inline.id = 'studybg-ga-config';
-      inline.text = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}',{allow_google_signals:false,allow_ad_personalization_signals:false});`;
-      document.head.appendChild(inline);
     }
 
     if (clarityId && !document.getElementById('studybg-clarity-script')) {
@@ -174,7 +178,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   };
 
   const handleAcceptNecessary = () => {
-    saveConsent(buildConsent({ functional: false, analytics: false, ageConfirmed }));
+    saveConsent(buildConsent({ functional: false, analytics: false, ageConfirmed: false }));
   };
 
   const handleSavePreferences = () => {
@@ -213,10 +217,10 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                Учебният прогрес, флаш картите по Лайтнер и планът за 6.00 се пазят локално в браузъра ви.{' '}
-                <strong>По избор</strong> („Приемам всички“) включваме анонимизирана статистика (GA4 & Clarity) за подобряване на уроците — <strong>0 рекламни тракери</strong>.{' '}
-                <span className="text-slate-500">
-                  Под 14 г.? Избери с родител или „Само необходими“ (чл. 25в ЗЗЛД).
+                Учебният прогрес (8.–12. клас), флаш картите по Лайтнер и планът за 6.00 се пазят локално на устройството ви без регистрация.{' '}
+                <strong>По избор</strong> включваме функционални удобства и анонимизирана статистика (GA4 & Clarity) — <strong>0 рекламни тракери</strong>.{' '}
+                <span className="text-slate-700 font-medium">
+                  Ученици под 14 г.: изберете „Само необходими“ или действайте с родител (чл. 25в ЗЗЛД).
                 </span>{' '}
                 <button
                   type="button"
@@ -233,7 +237,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
             <button
               type="button"
               onClick={() => setShowSettings((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold transition-colors cursor-pointer"
             >
               <Settings className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{showSettings ? 'Скрий настройките' : 'Настройки'}</span>
@@ -242,7 +246,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
             <button
               type="button"
               onClick={handleAcceptNecessary}
-              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-all border border-slate-200 cursor-pointer"
+              className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
             >
               Само необходими
             </button>
@@ -253,7 +257,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Приемам всички</span>
+              <span>Приемам всички (14+ г.)</span>
             </button>
 
             {forceOpen && onCloseForceOpen && (
@@ -297,7 +301,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
                   <span>Функционални предпочитания</span>
                 </div>
                 <p className="text-[11px] text-slate-500 leading-normal">
-                  Запомнят настройките на изпитния таймер, скоростта на гласовия четец, последния избран предмет и локалния Google Gemini API ключ.
+                  Запомнят последно използвания имейл за бързо попълване, локалната статистика „Къде отделяш най-много време“ и допълнителни предпочитания на интерфейса.
                 </p>
               </div>
               <input

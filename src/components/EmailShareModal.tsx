@@ -79,7 +79,6 @@ export const EmailShareModal: React.FC<EmailShareModalProps> = ({
       if (res.success && res.mailtoUrl && res.plainText) {
         setPrepared({ mailtoUrl: res.mailtoUrl, plainText: res.plainText, html: res.previewHtml ?? '' });
         setSuccessMessage(res.message);
-        // Имейлът се изпраща от собствения имейл клиент на потребителя
         if (res.deliveredVia === 'resend') {
           setDeliveredViaResend(true);
         } else {
@@ -112,7 +111,9 @@ export const EmailShareModal: React.FC<EmailShareModalProps> = ({
     const blob = new Blob([prepared.html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const baseName = (testResult?.lessonTitle || lesson?.title || 'konspekt').slice(0, 40).replace(/[^\p{L}\p{N}]+/gu, '-');
+    const baseName = (testResult?.lessonTitle || lesson?.title || 'konspekt')
+      .slice(0, 40)
+      .replace(/[^\p{L}\p{N}]+/gu, '-');
     a.href = url;
     a.download = `studybg-${baseName}.html`;
     a.click();
@@ -139,7 +140,6 @@ export const EmailShareModal: React.FC<EmailShareModalProps> = ({
   return (
     <NativeDialog onClose={onClose} labelledBy="email-share-title" widthClassName="max-w-xl">
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-xl max-h-[92vh] overflow-hidden flex flex-col">
-        
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
           <div className="flex items-center gap-2.5">
@@ -157,9 +157,11 @@ export const EmailShareModal: React.FC<EmailShareModalProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
             title="Затвори"
+            aria-label="Затвори прозореца за споделяне по имейл"
           >
             <X className="w-5 h-5" />
           </button>
@@ -204,12 +206,14 @@ export const EmailShareModal: React.FC<EmailShareModalProps> = ({
                   </>
                 )}
                 <button
+                  type="button"
                   onClick={onClose}
                   className="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors shadow-xs"
                 >
                   Затвори
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setSuccessMessage(null);
                     setShowPreview(true);
@@ -224,7 +228,7 @@ export const EmailShareModal: React.FC<EmailShareModalProps> = ({
             <form onSubmit={handleSend} className="space-y-4">
               {/* Recipient Email Input */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="email-share-recipient" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Имейл адрес на получателя *
                 </label>
                 <div className="relative">
@@ -232,20 +236,30 @@ export const EmailShareModal: React.FC<EmailShareModalProps> = ({
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
+                    id="email-share-recipient"
+                    name="recipientEmail"
                     type="email"
                     required
+                    autoComplete="email"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    aria-describedby="email-share-privacy-hint"
                     value={recipientEmail}
                     onChange={(e) => setRecipientEmail(e.target.value)}
                     placeholder="student@example.com или родител..."
                     className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 placeholder:text-slate-400"
                   />
                 </div>
+                <p id="email-share-privacy-hint" className="mt-1 text-[11px] text-slate-500">
+                  Имейлът се използва еднократно за изпращане на избрания учебен конспект/резултат и не се записва в маркетингови списъци (GDPR).
+                </p>
               </div>
 
               {/* Optional Recipient Label / Name */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="email-share-recipient-name" className="block text-xs font-semibold text-slate-700 mb-1.5">
                     Име или роля (по желание)
                   </label>
                   <div className="relative">
@@ -253,6 +267,8 @@ export const EmailShareModal: React.FC<EmailShareModalProps> = ({
                       <User className="w-4 h-4" />
                     </div>
                     <input
+                      id="email-share-recipient-name"
+                      name="recipientName"
                       type="text"
                       value={recipientName}
                       onChange={(e) => setRecipientName(e.target.value)}
@@ -264,9 +280,9 @@ export const EmailShareModal: React.FC<EmailShareModalProps> = ({
 
                 {/* Quick Shortcuts */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <span className="block text-xs font-semibold text-slate-700 mb-1.5">
                     Бързо попълване
-                  </label>
+                  </span>
                   <div className="flex items-center gap-1.5 pt-0.5">
                     <button
                       type="button"
@@ -348,10 +364,12 @@ export const EmailShareModal: React.FC<EmailShareModalProps> = ({
 
               {/* Personal Note Textarea */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="email-share-custom-note" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Лична бележка (по желание)
                 </label>
                 <textarea
+                  id="email-share-custom-note"
+                  name="customNote"
                   rows={2}
                   value={customNote}
                   onChange={(e) => setCustomNote(e.target.value)}
@@ -361,7 +379,7 @@ export const EmailShareModal: React.FC<EmailShareModalProps> = ({
               </div>
 
               {errorMessage && (
-                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                <div role="alert" className="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
                   <span>{errorMessage}</span>
                 </div>
@@ -409,7 +427,7 @@ export const EmailShareModal: React.FC<EmailShareModalProps> = ({
             </form>
           )}
 
-          {/* Collapsible Email HTML Preview */}
+          {/* Collapsible Email HTML Preview (sandbox="" blocks scripts & same-origin storage access) */}
           {showPreview && (
             <div className="mt-4 pt-4 border-t border-slate-200 space-y-2">
               <div className="flex items-center justify-between">
@@ -423,15 +441,14 @@ export const EmailShareModal: React.FC<EmailShareModalProps> = ({
               <div className="border border-slate-200 rounded-xl overflow-hidden max-h-72 overflow-y-auto bg-slate-50">
                 <iframe
                   title="Email Preview"
+                  sandbox=""
                   srcDoc={previewHtml}
                   className="w-full min-h-[300px] border-0"
                 />
               </div>
             </div>
           )}
-
         </div>
-
       </div>
     </NativeDialog>
   );

@@ -312,12 +312,21 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
                       </label>
                       <input
                         id="feedback-email"
+                        name="email"
                         type="email"
+                        autoComplete="email"
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        aria-describedby="feedback-email-privacy"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="student@example.com"
                         className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                       />
+                      <p id="feedback-email-privacy" className="mt-1 text-[11px] text-slate-500">
+                        Използва се единствено за обратна връзка по сигнала ви и не се включва в бюлетини (чл. 5, ал. 1, б. „б“ GDPR).
+                      </p>
                     </div>
 
                     <div className="pt-1 flex items-center justify-end gap-2">

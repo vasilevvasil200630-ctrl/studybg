@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { AppNavTab } from '../src/components/Navbar';
 import { parseLocation, routeToPath, type AppRoute } from '../src/lib/routing';
@@ -61,5 +63,38 @@ describe('parseLocation — непознати адреси', () => {
 
   it('търпи наклонена черта в края', () => {
     expect(parseLocation('/simulator/', '', STUDY_TABS).route).toEqual({ portal: 'study', tab: 'simulator' });
+  });
+});
+
+describe('PWA манифест и SEO мета синхронизация', () => {
+  const rootDir = resolve(__dirname, '..');
+
+  it('manifest.webmanifest има стабилно id="/", актуални бройки и реални PNG икони', () => {
+    const manifestRaw = readFileSync(resolve(rootDir, 'public/manifest.webmanifest'), 'utf8');
+    const manifest = JSON.parse(manifestRaw) as {
+      id?: string;
+      description: string;
+      icons: Array<{ src: string; sizes: string; type: string; purpose?: string }>;
+    };
+
+    expect(manifest.id).toBe('/');
+    expect(manifest.description).toContain('1547');
+    expect(manifest.description).not.toContain('108 урока');
+
+    const pngIcons = manifest.icons.filter((i) => i.type === 'image/png');
+    expect(pngIcons.length).toBeGreaterThanOrEqual(3);
+    for (const icon of pngIcons) {
+      expect(existsSync(resolve(rootDir, 'public', icon.src.replace(/^\//, '')))).toBe(true);
+    }
+    expect(existsSync(resolve(rootDir, 'public/apple-touch-icon.png'))).toBe(true);
+  });
+
+  it('index.html използва актуалните числа (1547 / 9354) и PNG apple-touch-icon', () => {
+    const html = readFileSync(resolve(rootDir, 'index.html'), 'utf8');
+    expect(html).toContain('href="/apple-touch-icon.png"');
+    expect(html).toContain('1547');
+    expect(html).toContain('9354');
+    expect(html).not.toContain('1540');
+    expect(html).not.toContain('9312');
   });
 });

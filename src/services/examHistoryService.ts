@@ -113,7 +113,7 @@ export const examHistoryService = {
       console.warn('LocalStorage save failed:', err);
     }
 
-    // 2. Облачно копие, свързано с (анонимния) акаунт — RLS пуска само собствените редове
+    // 2. Облачно копие САМО при активен потребителски профил (Privacy by Default — не създаваме фонов акаунт за локални опити)
     void pushAttemptsToCloud([newRecord]);
 
     return newRecord;
@@ -290,12 +290,12 @@ function saveAll(records: ExamAttemptRecord[]): void {
   }
 }
 
-/** Качва опити с user_id на текущата (при нужда — анонимна) сесия. Връща броя качени. */
+/** Качва опити с user_id само за вписан потребител (без създаване на фонова анонимна сесия). Връща броя качени. */
 async function pushAttemptsToCloud(records: ExamAttemptRecord[]): Promise<number> {
   try {
-    const { supabase, ensureSupabaseSession } = await import('./supabaseClient');
-    const session = await ensureSupabaseSession();
-    if (!session) return 0;
+    const { supabase, getExistingSupabaseSession } = await import('./supabaseClient');
+    const session = await getExistingSupabaseSession();
+    if (!session || session.user.is_anonymous) return 0;
     const { error } = await supabase.from('exam_attempts').upsert(
       records.map((r) => ({
         id: r.id,

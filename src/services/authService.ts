@@ -21,6 +21,10 @@ import {
   parentPortalService,
   mergeParentPortalState
 } from './parentPortalService';
+import {
+  COOKIE_STORAGE_KEY,
+  clearAnalyticsCookies
+} from '../lib/consent';
 
 export interface GoogleUserProfile {
   id: string;
@@ -208,6 +212,24 @@ function ensureAutoSyncWindowListener(): void {
   });
 }
 
+function purgeSupabaseSessionTokens(): void {
+  const cleanStorage = (storage: Storage | undefined) => {
+    if (!storage) return;
+    try {
+      for (let i = storage.length - 1; i >= 0; i--) {
+        const k = storage.key(i);
+        if (k && k.startsWith('sb-')) {
+          storage.removeItem(k);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
+  cleanStorage(typeof localStorage !== 'undefined' ? localStorage : undefined);
+  cleanStorage(typeof sessionStorage !== 'undefined' ? sessionStorage : undefined);
+}
+
 /**
  * Проверява дали има активен Supabase токен в localStorage или OAuth редирект параметри в URL-а,
  * за да не зареждаме 214 kB @supabase/supabase-js при първо отваряне от анонимен посетител.
@@ -230,7 +252,11 @@ export function hasPotentialAuthSession(): boolean {
     }
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
+      if (
+        key &&
+        key.startsWith('sb-') &&
+        (key.endsWith('-auth-token') || key.endsWith('-code-verifier'))
+      ) {
         return true;
       }
     }
@@ -365,11 +391,7 @@ export function mergeStudyProgress(
       Number(cloud.grammarBestStreak) || 0
     ),
     activeDaysHistory: streakStats.activeDaysHistory,
-    currentDailyStreak: Math.max(
-      streakStats.currentDailyStreak,
-      Number(local.currentDailyStreak) || 1,
-      Number(cloud.currentDailyStreak) || 1
-    ),
+    currentDailyStreak: streakStats.currentDailyStreak,
     longestDailyStreak: Math.max(
       streakStats.longestDailyStreak,
       Number(local.longestDailyStreak) || 1,
@@ -542,12 +564,19 @@ export const authService = {
   },
 
   /**
-   * Изход от Google профила (локалното копие на прогреса и грешките на устройството се запазва).
+   * Изход от Google профила (локалното копие на прогреса и грешките на устройството се запазва,
+   * но всички OAuth сесийни/PKCE токени и кеширан профил се изчистват).
    */
   async signOut(): Promise<{ ok: boolean; error?: string }> {
     setCachedGoogleProfile(null);
+    try {
+      localStorage.removeItem(LAST_SYNC_AT_KEY);
+    } catch {
+      // ignore
+    }
     currentSyncStatus = 'idle';
     if (!isSupabaseConfigured()) {
+      purgeSupabaseSessionTokens();
       notifyListeners(null);
       return { ok: true };
     }
@@ -555,12 +584,14 @@ export const authService = {
     try {
       const { supabase } = await import('./supabaseClient');
       const { error } = await supabase.auth.signOut();
+      purgeSupabaseSessionTokens();
       notifyListeners(null);
       if (error) {
         return { ok: false, error: error.message };
       }
       return { ok: true };
     } catch (err: unknown) {
+      purgeSupabaseSessionTokens();
       notifyListeners(null);
       return { ok: false, error: err instanceof Error ? err.message : String(err) };
     }
@@ -809,20 +840,48 @@ export const authService = {
       const xpAndLevel = computeUserXpAndLevel(progress, extraStats);
       const achievements = evaluateUserAchievements(progress, extraStats);
 
-      let oralExamHistory: unknown = [];
+      const safeReadJson = (key: string): unknown => {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : null;
+        } catch {
+          return null;
+        }
+      };
+
+      const personalLessonNotes: Record<string, string> = {};
+      const essayDrafts: Record<string, string> = {};
+      const essayChecklists: Record<string, unknown> = {};
+      const notebookAudits: Record<string, unknown> = {};
+
       try {
-        const rawOral = localStorage.getItem('studybg_oral_exam_history_v1');
-        if (rawOral) oralExamHistory = JSON.parse(rawOral);
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k) continue;
+          if (k.startsWith('studybg_lesson_notes_v1_')) {
+            personalLessonNotes[k.replace('studybg_lesson_notes_v1_', '')] =
+              localStorage.getItem(k) ?? '';
+          } else if (k.startsWith('studybg_essay_draft_')) {
+            essayDrafts[k.replace('studybg_essay_draft_', '')] =
+              localStorage.getItem(k) ?? '';
+          } else if (k.startsWith('studybg_essay_checklist_')) {
+            essayChecklists[k.replace('studybg_essay_checklist_', '')] = safeReadJson(k);
+          } else if (k.startsWith('studybg_notebook_audit_')) {
+            notebookAudits[k.replace('studybg_notebook_audit_', '')] = safeReadJson(k);
+          }
+        }
       } catch {
-        // ignore
+        // ignore storage iteration errors
       }
 
+      const oralExamHistory = safeReadJson('studybg_oral_exam_history_v1') ?? [];
+
       const payload = {
-        platform: 'StudyBG — Национална дигитална академия (5.–12. клас)',
+        platform: 'StudyBG — Национална дигитална академия (8.–12. клас)',
         exportedAt: new Date().toISOString(),
         euCompliance: {
           regulation: 'Регламент (ЕС) 2016/679 (GDPR) — Чл. 15 (Право на достъп) и Чл. 20 (Право на преносимост на данните)',
-          bulgarianLaw: 'Закон за защита на личните данни (ЗЗЛД)',
+          bulgarianLaw: 'Закон за защита на личните данни (ЗЗЛД — чл. 25в)',
           securityStandard: 'OAuth 2.0 (PKCE) + TLS 1.3 + PostgreSQL Row-Level Security (RLS: user_id = auth.uid())'
         },
         accountProfile: profile
@@ -837,6 +896,8 @@ export const authService = {
               mode: 'anonymous_local_only',
               lastCloudSyncAt: null
             },
+        cookieConsent: safeReadJson(COOKIE_STORAGE_KEY),
+        studentProfile: safeReadJson('studybg_student_profile_v1'),
         gamification: {
           level: xpAndLevel.level,
           title: xpAndLevel.title,
@@ -850,11 +911,29 @@ export const authService = {
           }))
         },
         studyProgress: progress,
+        topicMastery: safeReadJson('studybg_topic_mastery_v1'),
+        diagnosticResults: safeReadJson('studybg_diagnostic_v1'),
+        topicLessonProgress: safeReadJson('studybg_topic_lesson_v1'),
+        seenTopicQuestions: safeReadJson('studybg_topic_seen_v1'),
         leitnerFlashcards: readLeitnerStore(),
         parentPortal: parentPortalService.getState(),
         errorBank: allErrors,
         examHistory: examAttempts,
-        oralExamHistory
+        examMistakes: safeReadJson('studybg_exam_mistakes_v1'),
+        oralExamHistory,
+        oralGradebook: safeReadJson('studybg_oral_gradebook'),
+        engagementStats: safeReadJson('studybg_engagement_stats_v1'),
+        feedbackHistory: safeReadJson('studybg_feedback_history_v1'),
+        newsletterSubscription: safeReadJson('studybg_newsletter_subscribers'),
+        bookmarks: {
+          heritage: safeReadJson('studybg_bookmarked_heritage'),
+          mysteries: safeReadJson('studybg_bookmarked_mysteries'),
+          wonders: safeReadJson('studybg_bookmarked_wonders')
+        },
+        personalLessonNotes,
+        essayDrafts,
+        essayChecklists,
+        notebookAudits
       };
 
       const filename = `studybg-gdpr-account-export-${new Date().toISOString().slice(0, 10)}.json`;
@@ -894,10 +973,14 @@ export const authService = {
     let cloudDeleted = false;
     let cloudError: string | undefined;
 
+    const cachedEmail = getCachedGoogleProfile()?.email ?? null;
     try {
       const subInfo = mailingService.isSubscribed();
       if (subInfo.subscribed && subInfo.subscription?.email) {
         await mailingService.unsubscribe(subInfo.subscription.email);
+      }
+      if (cachedEmail && cachedEmail !== subInfo.subscription?.email) {
+        await mailingService.unsubscribe(cachedEmail);
       }
     } catch {
       // ignore newsletter cleanup errors
@@ -909,6 +992,9 @@ export const authService = {
         const session = await getExistingSupabaseSession();
         if (session?.user?.id) {
           const userId = session.user.id;
+          if (session.user.email && session.user.email !== cachedEmail) {
+            await mailingService.unsubscribe(session.user.email);
+          }
           const { error: profileDelErr } = await supabase
             .from('user_profiles')
             .delete()
@@ -930,33 +1016,27 @@ export const authService = {
       }
     }
 
-    const keysToRemove = [
-      'studybg_study_progress_v1',
-      'studybg_leitner_cards_v1',
-      'studybg_flashcards_mastered_v1',
-      'studybg_flashcards_review_v1',
-      'studybg_parent_portal_v1',
-      'studybg_exam_history',
-      'studybg_error_bank',
-      'studybg_oral_exam_history_v1',
-      'studybg_newsletter_subscribers',
-      'studybg_last_used_email',
-      'studybg_gemini_api_key',
-      'studybg_cookie_consent',
-      CACHED_PROFILE_KEY,
-      LAST_SYNC_AT_KEY
-    ];
+    // Изчистваме аналитичните бисквитки (_ga, _clck и др.)
+    clearAnalyticsCookies();
+
+    // Пълно изтриване на всички локални и сесийни записи на StudyBG и Supabase OAuth/PKCE (Чл. 17 GDPR)
+    const wipeStorageByPrefix = (storage: Storage | undefined) => {
+      if (!storage) return;
+      try {
+        for (let i = storage.length - 1; i >= 0; i--) {
+          const k = storage.key(i);
+          if (k && (k.startsWith('studybg_') || k.startsWith('sb-'))) {
+            storage.removeItem(k);
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+    };
 
     try {
-      for (const k of keysToRemove) {
-        localStorage.removeItem(k);
-      }
-      for (let i = localStorage.length - 1; i >= 0; i--) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) {
-          localStorage.removeItem(k);
-        }
-      }
+      wipeStorageByPrefix(typeof localStorage !== 'undefined' ? localStorage : undefined);
+      wipeStorageByPrefix(typeof sessionStorage !== 'undefined' ? sessionStorage : undefined);
     } catch {
       // ignore storage errors
     }

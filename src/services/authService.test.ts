@@ -15,6 +15,7 @@ import {
   type UserStudyProgress
 } from './studyProgressService';
 import type { SavedErrorItem } from './errorBankService';
+import { buildWeeklyDigestHtml, escapeHtml, mailingService } from './mailingService';
 
 describe('authService — Google OAuth, Real-Time Sync, Streaks, XP & Achievements', () => {
   it('mapSupabaseUserToProfile extracts Google OAuth metadata (full_name, avatar_url, email)', () => {
@@ -234,12 +235,54 @@ describe('authService — Google OAuth, Real-Time Sync, Streaks, XP & Achievemen
     expect(merged.map((a) => a.id)).toEqual(['exam-2', 'exam-1']);
   });
 
-  it('exportCompleteUserDataJson and deleteCloudAccountDataAndSignOut fulfill GDPR Art. 17 & Art. 20', async () => {
+  it('exportCompleteUserDataJson and deleteCloudAccountDataAndSignOut fulfill GDPR Art. 17 & Art. 20 across all studybg_* and sb-* keys', async () => {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('studybg_student_profile_v1', JSON.stringify({ grade: 7 }));
+      localStorage.setItem('studybg_lesson_notes_v1_bel-1', 'Моите бележки');
+      localStorage.setItem('studybg_essay_draft_case-1', 'Чернова на есе');
+      localStorage.setItem('sb-testproj-auth-token', '{"access_token":"x"}');
+      localStorage.setItem('sb-testproj-auth-token-code-verifier', 'pkce-verifier');
+    }
+
     const exportRes = authService.exportCompleteUserDataJson();
     expect(exportRes.ok).toBe(true);
     expect(exportRes.filename).toContain('studybg-gdpr-account-export-');
 
     const deleteRes = await authService.deleteCloudAccountDataAndSignOut();
     expect(deleteRes.ok).toBe(true);
+
+    if (typeof localStorage !== 'undefined') {
+      expect(localStorage.getItem('studybg_student_profile_v1')).toBeNull();
+      expect(localStorage.getItem('studybg_lesson_notes_v1_bel-1')).toBeNull();
+      expect(localStorage.getItem('studybg_essay_draft_case-1')).toBeNull();
+      expect(localStorage.getItem('sb-testproj-auth-token')).toBeNull();
+      expect(localStorage.getItem('sb-testproj-auth-token-code-verifier')).toBeNull();
+    }
+  });
+
+  it('escapeHtml and email HTML builders neutralize XSS payloads', () => {
+    expect(escapeHtml('<script>alert("xss")</script>')).toBe(
+      '&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;'
+    );
+    const digest = buildWeeklyDigestHtml({
+      studentName: '<img src=x onerror=alert(1)>',
+      weekNumber: 3,
+      activeDays: 5,
+      testsCompleted: 4,
+      avgScorePercent: 90,
+      streakDays: 6,
+      weakAreasResolved: ['<b>Пунктуация</b>'],
+      weakAreasToFocus: ['<script>evil()</script>'],
+      adviceForParent: 'Супер "резултат"!'
+    });
+    expect(digest).not.toContain('<script>evil()</script>');
+    expect(digest).not.toContain('<img src=x onerror=alert(1)>');
+    expect(digest).toContain('&lt;script&gt;evil()&lt;/script&gt;');
+
+    const welcome = mailingService.generateWelcomeNewsletterHtml(
+      'test"><script>@example.com',
+      '7. клас <script>'
+    );
+    expect(welcome).not.toContain('<script>');
   });
 });

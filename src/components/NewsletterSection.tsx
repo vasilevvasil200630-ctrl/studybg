@@ -124,12 +124,15 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onOpenPoli
                   {/* Grade Selector */}
                   <div className="sm:col-span-5">
                     <select
+                      id="newsletter-grade"
+                      name="grade"
                       aria-label="Избери клас за бюлетина"
                       value={grade}
                       onChange={(e) => setGrade(e.target.value)}
                       className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-medium text-slate-800 bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                     >
                       <option value="8.–10. клас (Гимназия)">8.–10. клас (Гимназия)</option>
+                      <option value="11.–12. клас (Профил)">11.–12. клас (Профил)</option>
                       <option value="12. клас (ДИППК / Професия)">12. клас (ДИППК / Професия)</option>
                       <option value="12. клас (ДЗИ)">12. клас (ДЗИ)</option>
                       <option value="Всички класове">Всички класове</option>
@@ -142,8 +145,14 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onOpenPoli
                       <Mail className="w-4 h-4" />
                     </div>
                     <input
+                      id="newsletter-email"
+                      name="email"
                       type="email"
                       required
+                      autoComplete="email"
+                      autoCorrect="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
                       aria-label="Имейл адрес за абонамент"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}

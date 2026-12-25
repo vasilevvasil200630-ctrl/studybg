@@ -6,6 +6,9 @@ const CORE_STATIC_ASSETS = [
   '/',
   '/index.html',
   '/favicon.svg',
+  '/apple-touch-icon.png',
+  '/icon-192.png',
+  '/icon-512.png',
   '/og-banner.png',
   '/manifest.webmanifest'
 ];
@@ -81,8 +84,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Immutable content-hashed bundles (/assets/*.js, /assets/*.css): CacheFirst
-  if (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) {
+  // Immutable content-hashed bundles & self-hosted fonts (/assets/*, /fonts/*): CacheFirst
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/'))
+  ) {
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
         if (cachedResponse) return cachedResponse;
@@ -103,7 +109,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Other same-origin static assets (favicon.svg, manifest.webmanifest): Stale-while-revalidate
+  // Other same-origin static assets (favicon.svg, PNG icons, manifest.webmanifest): Stale-while-revalidate
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
@@ -117,23 +123,6 @@ self.addEventListener('fetch', (event) => {
 
         // Return cached response immediately if available, otherwise wait for network
         return cachedResponse || fetchPromise;
-      })
-    );
-    return;
-  }
-
-  // Google Fonts or static CDNs: Cache-first
-  if (url.hostname.includes('fonts.googleapis.com') || url.hostname.includes('fonts.gstatic.com')) {
-    event.respondWith(
-      caches.match(request).then((cachedResponse) => {
-        if (cachedResponse) return cachedResponse;
-        return fetch(request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone));
-          }
-          return networkResponse;
-        });
       })
     );
     return;

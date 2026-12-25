@@ -1,4 +1,9 @@
-import { COOKIE_STORAGE_KEY, isAnalyticsAllowed, parseStoredConsent } from '../lib/consent';
+import {
+  COOKIE_STORAGE_KEY,
+  isAnalyticsAllowed,
+  isFunctionalAllowed,
+  parseStoredConsent
+} from '../lib/consent';
 
 export const ENGAGEMENT_STORAGE_KEY = 'studybg_engagement_stats_v1';
 export const FEEDBACK_HISTORY_STORAGE_KEY = 'studybg_feedback_history_v1';
@@ -47,8 +52,20 @@ function getConsentAllowed(): boolean {
   if (typeof window === 'undefined') return false;
   try {
     const state = parseStoredConsent(localStorage.getItem(COOKIE_STORAGE_KEY));
-    if (state.status === 'valid') return isAnalyticsAllowed(state.prefs);
-    return true;
+    return state.status === 'valid' && isAnalyticsAllowed(state.prefs);
+  } catch {
+    return false;
+  }
+}
+
+function getFunctionalStorageAllowed(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const state = parseStoredConsent(localStorage.getItem(COOKIE_STORAGE_KEY));
+    return (
+      state.status === 'valid' &&
+      (isFunctionalAllowed(state.prefs) || isAnalyticsAllowed(state.prefs))
+    );
   } catch {
     return false;
   }
@@ -89,7 +106,7 @@ export function readEngagementStats(): EngagementStats {
 }
 
 function writeEngagementStats(stats: EngagementStats): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !getFunctionalStorageAllowed()) return;
   try {
     localStorage.setItem(ENGAGEMENT_STORAGE_KEY, JSON.stringify(stats));
   } catch {

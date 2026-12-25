@@ -59,7 +59,9 @@ self.addEventListener('fetch', (event) => {
 
   // Bypass non-GET requests and external API endpoints (e.g. Gemini Vision API, Supabase)
   if (request.method !== 'GET') return;
-  if (url.hostname.includes('generativelanguage.googleapis.com')) return;
+  // Чужди адреси (Google снимки, Supabase, AI) минават направо: прихванати тук, те попадат под
+  // connect-src на service worker-а и снимката от Google профила се блокира
+  if (url.origin !== self.location.origin) return;
 
   // Navigation requests (HTML pages): NetworkFirst with index.html offline fallback
   if (request.mode === 'navigate') {
@@ -127,11 +129,6 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
-
-  // Default network with cache fallback
-  event.respondWith(
-    fetch(request).catch(async () => (await caches.match(request)) || Response.error())
-  );
 });
 
 // Listen for skip waiting messages from the UI

@@ -367,12 +367,12 @@ export const mailingService = {
 <body>
   <div class="card">
     <div class="header">
-      <span class="badge">StudyBG Седмичен Бюлетин • ${safeGrade}</span>
-      <h1 class="title">Добре дошъл в седмичната подготовка на StudyBG!</h1>
+      <span class="badge">StudyBG Бюлетин • ${safeGrade}</span>
+      <h1 class="title">Добре дошъл в StudyBG!</h1>
     </div>
     <div class="body">
       <p style="font-size: 14px; color: #334155;">
-        Здравей! Твоят имейл <strong>${safeEmail}</strong> е записан за седмичния учебен бюлетин с фокус <strong>${safeGrade}</strong>.
+        Здравей! Твоят имейл <strong>${safeEmail}</strong> е записан за новини за ново учебно съдържание с фокус <strong>${safeGrade}</strong>.
       </p>
       <p style="font-size: 13px; color: #475569;">
         Какво можеш да използваш още днес в платформата:
@@ -431,10 +431,10 @@ export const mailingService = {
 
     // 2. Изпращане на приветствен имейл чрез Resend (ако RESEND_API_KEY е активен)
     const welcomeHtml = this.generateWelcomeNewsletterHtml(cleanEmail, grade);
-    const welcomeText = `Добре дошъл в седмичния бюлетин на StudyBG (${grade})! Отвори симулатора тук: https://studybg.vercel.app#simulator`;
+    const welcomeText = `Добре дошъл в бюлетина на StudyBG (${grade})! Отвори симулатора тук: https://studybg.vercel.app#simulator`;
     const resendDispatch = await dispatchViaResend({
       to: cleanEmail,
-      subject: `[StudyBG] Добре дошъл в седмичната подготовка за ${grade}!`,
+      subject: `[StudyBG] Абонаментът ти за ${grade} е активен`,
       html: welcomeHtml,
       text: welcomeText
     });
@@ -463,7 +463,7 @@ export const mailingService = {
       success: true,
       message: resendDispatch.delivered
         ? `Абонаментът за ${grade} е активен! Изпратихме ти приветствен имейл на ${cleanEmail} чрез Resend.`
-        : `Абонаментът за ${grade} е записан. Ще ти пишем на ${cleanEmail}, когато излезе новият брой на бюлетина.`
+        : `Абонаментът за ${grade} е записан. Ще ти пишем на ${cleanEmail}, когато добавим ново съдържание.`
     };
   },
 

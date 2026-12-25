@@ -14,6 +14,10 @@ export interface UserStudyProgress {
   grammarQuestionsSolved: number;
   grammarBestStreak: number;
   completedWeeklyDays: string[];
+  /** Понеделникът (YYYY-MM-DD) на седмицата, за която важат отметките в completedWeeklyDays */
+  weeklyDaysWeek?: string;
+  /** Най-много отметнати дни в една седмица — за значката, която не се губи при нова седмица */
+  bestWeeklyDays?: number;
   /** История на активните учебни дни във формат YYYY-MM-DD (за точен облачен Streak между устройства) */
   activeDaysHistory?: string[];
   currentDailyStreak?: number;
@@ -289,7 +293,7 @@ export function evaluateUserAchievements(
   const authorsCount = progress.masteredAuthorIds.length;
   const grammarSolved = progress.grammarQuestionsSolved;
   const grammarStreak = progress.grammarBestStreak;
-  const weeklyDays = progress.completedWeeklyDays.length;
+  const weeklyDays = Math.max(progress.completedWeeklyDays.length, progress.bestWeeklyDays ?? 0);
   const bestDailyStreak = Math.max(progress.longestDailyStreak ?? 1, progress.currentDailyStreak ?? 1);
   const examCount = extraStats?.examAttemptsCount ?? 0;
   const highestScore = extraStats?.highestExamScore ?? 0;
@@ -471,7 +475,7 @@ export function computeUserXpAndLevel(
     progress.masteredAuthorIds.length * 80 +
     progress.grammarQuestionsSolved * 15 +
     progress.grammarBestStreak * 10 +
-    progress.completedWeeklyDays.length * 40 +
+    progress.completedWeeklyDays.length * WEEKLY_DAY_XP +
     activeDaysCount * 30 +
     leitnerBox5Count * 20 +
     (extraStats?.examAttemptsCount ?? 0) * 120 +
@@ -526,6 +530,57 @@ const DEFAULT_PROGRESS: UserStudyProgress = {
   bonusXp: 0
 };
 
+const WEEKLY_DAY_XP = 40;
+
+/** Понеделникът на седмицата, в която е датата (YYYY-MM-DD) */
+export function getWeekKey(date: Date = new Date()): string {
+  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
+  return getTodayDateKey(monday);
+}
+
+/**
+ * Нова седмица → празен седмичен план. Точките за вече отметнатите дни остават (в bonusXp),
+ * за да не пада нивото на ученика в понеделник.
+ */
+export function rollWeeklyPlan(progress: UserStudyProgress, weekKey: string = getWeekKey()): UserStudyProgress {
+  if (progress.weeklyDaysWeek === weekKey) return progress;
+  const finished = progress.completedWeeklyDays.length;
+  return {
+    ...progress,
+    completedWeeklyDays: [],
+    weeklyDaysWeek: weekKey,
+    bestWeeklyDays: Math.max(progress.bestWeeklyDays ?? 0, finished),
+    bonusXp: (Number(progress.bonusXp) || 0) + finished * WEEKLY_DAY_XP
+  };
+}
+
+const sameItems = (value: unknown, expected: string[]): boolean =>
+  Array.isArray(value) && value.length === expected.length && expected.every((item) => value.includes(item));
+
+/**
+ * До декември 2026 новите профили започваха с предварително „свършени“ теми.
+ * Ако записът е точно този начален набор, ученикът не е отбелязвал нищо сам → започва от нула.
+ * Всяка разлика означава реална работа и записът не се пипа.
+ */
+export function dropUntouchedSeed<T extends Partial<UserStudyProgress>>(progress: T): T {
+  const untouched =
+    progress.weeklyDaysWeek === undefined &&
+    sameItems(progress.masteredLessonIds, ['bel-botev-poeziya', 'history-april-uprising']) &&
+    sameItems(progress.masteredAuthorIds, ['botev', 'vazov', 'aleko']) &&
+    sameItems(progress.completedWeeklyDays, ['mon', 'tue']) &&
+    progress.grammarQuestionsSolved === 5 &&
+    progress.grammarBestStreak === 4;
+  if (!untouched) return progress;
+  return {
+    ...progress,
+    masteredLessonIds: [],
+    masteredAuthorIds: [],
+    completedWeeklyDays: [],
+    grammarQuestionsSolved: 0,
+    grammarBestStreak: 0
+  };
+}
+
 let cachedRawProgress: string | null | undefined = undefined;
 let cachedRawLegacy: string | null | undefined = undefined;
 let cachedTodayKey: string | undefined = undefined;
@@ -566,6 +621,7 @@ export const studyProgressService = {
         const result: UserStudyProgress = {
           ...DEFAULT_PROGRESS,
           masteredLessonIds: mergedDefault,
+          weeklyDaysWeek: getWeekKey(),
           activeDaysHistory: [todayKey],
           currentDailyStreak: 1,
           longestDailyStreak: 1
@@ -588,7 +644,7 @@ export const studyProgressService = {
         : [todayKey];
       const streakStats = computeDailyStreakStats(rawActiveDays, todayKey);
 
-      const result: UserStudyProgress = {
+      const result: UserStudyProgress = rollWeeklyPlan(dropUntouchedSeed<UserStudyProgress>({
         ...DEFAULT_PROGRESS,
         ...parsed,
         masteredLessonIds: mergedMastered,
@@ -603,7 +659,7 @@ export const studyProgressService = {
         currentDailyStreak: streakStats.currentDailyStreak,
         longestDailyStreak: Math.max(streakStats.longestDailyStreak, Number(parsed.longestDailyStreak) || 1),
         bonusXp: Number(parsed.bonusXp) || 0
-      };
+      }));
       cachedRawProgress = raw;
       cachedRawLegacy = legacyRaw;
       cachedTodayKey = todayKey;

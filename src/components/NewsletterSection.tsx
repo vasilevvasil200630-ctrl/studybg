@@ -74,11 +74,11 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onOpenPoli
           <div className="space-y-3 max-w-xl text-center md:text-left">
             <h3 id="newsletter-heading" className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 flex items-center justify-center md:justify-start gap-2">
               <BellRing className="w-5 h-5 text-brand-sapphire shrink-0" aria-hidden="true" />
-              Подготвяй се редовно за ДЗИ и матурите без стрес
+              Научавай за новите варианти и уроци
             </h3>
 
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Всяка неделя получавай по имейл <strong>3 подбрани изпитни задачи</strong> с пълни разяснения, капани на проверяващите и новите синтезирани конспекти на StudyBG.
+              Остави имейл и ще ти пишем, когато добавим <strong>нови изпитни варианти и уроци</strong>. Няма редовен график: пишем само когато има нещо ново.
             </p>
 
             <div className="pt-1 flex flex-wrap items-center justify-center md:justify-start gap-4 text-xs text-slate-500 font-medium">
@@ -101,12 +101,12 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onOpenPoli
                   <div className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center">
                     <Check className="w-3 h-3 stroke-[3]" />
                   </div>
-                  <span>Абониран си за седмичния бюлетин</span>
+                  <span>Абониран си за новините</span>
                 </div>
                 <div className="text-xs text-slate-600 space-y-1">
                   <p>Получател: <strong className="tabular-nums text-slate-900">{currentSub.email}</strong></p>
                   <p>Клас / Фокус: <strong>{currentSub.grade}</strong></p>
-                  <p className="text-slate-400 text-[11px]">Следващият брой идва в неделя сутрин.</p>
+                  <p className="text-slate-400 text-[11px]">Ще ти пишем, когато има ново съдържание.</p>
                 </div>
                 <div className="pt-1 flex justify-center md:justify-start">
                   <button
@@ -171,7 +171,7 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onOpenPoli
                     className="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 flex-shrink-0"
                   />
                   <span>
-                    Съгласен/на съм да получавам седмичния учебен бюлетин и потвърждавам, че имам <strong>навършени 14 г.</strong> (или съгласие на родител/настойник по чл. 25в от ЗЗЛД) съгласно{' '}
+                    Съгласен/на съм да получавам имейли за ново учебно съдържание и потвърждавам, че имам <strong>навършени 14 г.</strong> (или съгласие на родител/настойник по чл. 25в от ЗЗЛД) съгласно{' '}
                     <button
                       type="button"
                       onClick={() => onOpenPolicyModal?.('privacy')}

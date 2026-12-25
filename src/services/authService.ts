@@ -5,6 +5,8 @@ import {
   computeDailyStreakStats,
   computeUserXpAndLevel,
   evaluateUserAchievements,
+  dropUntouchedSeed,
+  getTodayDateKey,
   LOCAL_DATA_MUTATED_EVENT,
   type UserStudyProgress,
   type TargetExamTrack
@@ -355,6 +357,7 @@ export function mergeStudyProgress(
   if (!cloud || typeof cloud !== 'object') {
     return local;
   }
+  cloud = dropUntouchedSeed(cloud);
 
   const targetExam =
     typeof cloud.targetExam === 'string' && VALID_TRACKS.has(cloud.targetExam as TargetExamTrack)
@@ -381,7 +384,17 @@ export function mergeStudyProgress(
     targetGrade: local.targetGrade || targetGrade,
     masteredLessonIds: uniqueStrings(local.masteredLessonIds, cloud.masteredLessonIds),
     masteredAuthorIds: uniqueStrings(local.masteredAuthorIds, cloud.masteredAuthorIds),
-    completedWeeklyDays: uniqueStrings(local.completedWeeklyDays, cloud.completedWeeklyDays),
+    // Отметките от облака важат само ако са от същата седмица
+    completedWeeklyDays:
+      cloud.weeklyDaysWeek === local.weeklyDaysWeek
+        ? uniqueStrings(local.completedWeeklyDays, cloud.completedWeeklyDays)
+        : local.completedWeeklyDays,
+    weeklyDaysWeek: local.weeklyDaysWeek,
+    bestWeeklyDays: Math.max(
+      Number(local.bestWeeklyDays) || 0,
+      Number(cloud.bestWeeklyDays) || 0,
+      Array.isArray(cloud.completedWeeklyDays) ? cloud.completedWeeklyDays.length : 0
+    ),
     grammarQuestionsSolved: Math.max(
       Number(local.grammarQuestionsSolved) || 0,
       Number(cloud.grammarQuestionsSolved) || 0
@@ -936,7 +949,7 @@ export const authService = {
         notebookAudits
       };
 
-      const filename = `studybg-gdpr-account-export-${new Date().toISOString().slice(0, 10)}.json`;
+      const filename = `studybg-gdpr-account-export-${getTodayDateKey()}.json`;
       if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         const blob = new Blob([JSON.stringify(payload, null, 2)], {
           type: 'application/json;charset=utf-8'

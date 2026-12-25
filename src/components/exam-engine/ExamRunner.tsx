@@ -460,6 +460,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
             achievementTitle={paper.title}
             examOrTrackLabel={`${paper.exam} • ${paper.subject}`}
             scoreText={`Резултат: ${fmt(result.totalPoints)} / ${result.maxPoints} точки (${result.maxPoints > 0 ? Math.round((result.totalPoints / result.maxPoints) * 100) : 0}%)`}
+            distinction={Boolean(result.grade && result.grade.numeric >= 5.5)}
             gradeLabel={result.grade ? `Оценка: ${formatGrade(result.grade)}` : `Резултат: ${fmt(result.totalPoints)} т. (${paper.exam})`}
             highlights={result.sections.map((s) => `${s.title.replace(/\s*\(\d+ т\.\)$/, '')}: ${fmt(s.points)} / ${s.maxPoints} т.`)}
           />
@@ -651,7 +652,7 @@ const ResultPanel: React.FC<{
             className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-900 transition-colors hover:bg-emerald-100"
           >
             <Award className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-            Сертификат
+            Разпечатай резултата
           </button>
           <button
             type="button"

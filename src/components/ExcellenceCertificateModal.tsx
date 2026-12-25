@@ -13,6 +13,8 @@ import {
   School
 } from 'lucide-react';
 import { NativeDialog } from './NativeDialog';
+import { escapeHtml } from '../services/mailingService';
+import { getTodayDateKey } from '../services/studyProgressService';
 
 interface ExcellenceCertificateModalProps {
   isOpen: boolean;
@@ -23,6 +25,8 @@ interface ExcellenceCertificateModalProps {
   gradeLabel: string;
   highlights: string[];
   initialDocMode?: 'academic' | 'spk_europass';
+  /** true само при отличен резултат — тогава документът е грамота, иначе е разпечатка на резултата */
+  distinction?: boolean;
 }
 
 interface SpkProfessionOption {
@@ -30,7 +34,6 @@ interface SpkProfessionOption {
   profession: string;
   specialty: string;
   eqfLevel: string;
-  competencies: string[];
 }
 
 const SPK_PROFESSIONS: SpkProfessionOption[] = [
@@ -38,67 +41,37 @@ const SPK_PROFESSIONS: SpkProfessionOption[] = [
     code: '481010',
     profession: 'Програмист',
     specialty: '4810101 Програмно осигуряване / Системно програмиране',
-    eqfLevel: 'Трета СПК • EQF Ниво 4 (Европейска квалификационна рамка)',
-    competencies: [
-      'Проектиране на алгоритми, структури от данни и ООП софтуерни системи',
-      'Разработка на релационни бази данни (SQL) и уеб микросървиси (REST/GraphQL)',
-      'Прилагане на стандарти за информационна сигурност (ISO/IEC 27001, OWASP)'
-    ]
+    eqfLevel: 'Трета СПК • EQF Ниво 4 (Европейска квалификационна рамка)'
   },
   {
     code: '523050',
     profession: 'Техник на компютърни системи',
     specialty: '5230501 Компютърна техника и технологии / Киберсигурност',
-    eqfLevel: 'Трета СПК • EQF Ниво 4 (Европейска квалификационна рамка)',
-    competencies: [
-      'Конфигуриране на компютърни мрежи (TCP/IP, VLAN, CIDR) и сървърни ОС',
-      'Диагностика на микропроцесорни системи, вградени контролери и хардуер',
-      'Мрежова защита, криптографски протоколи и техническа безопасност'
-    ]
+    eqfLevel: 'Трета СПК • EQF Ниво 4 (Европейска квалификационна рамка)'
   },
   {
     code: '522010',
     profession: 'Електротехник / Енергетик',
     specialty: '5220103 Електроенергетика / Ядрена енергетика и ВЕИ',
-    eqfLevel: 'Трета СПК • EQF Ниво 4 (Европейска квалификационна рамка)',
-    competencies: [
-      'Проектиране и експлоатация на силови електрически уредби и релейна защита',
-      'Контрол на топлоенергийни и ядрени контури при спазване на ПБЗР-ЕУЕЦ',
-      'Измерване на параметри на електрически машини, трансформатори и заземяване'
-    ]
+    eqfLevel: 'Трета СПК • EQF Ниво 4 (Европейска квалификационна рамка)'
   },
   {
     code: '582010',
     profession: 'Строителен техник',
     specialty: '5820101 Строителство и архитектура / Геодезия',
-    eqfLevel: 'Трета СПК • EQF Ниво 4 (Европейска квалификационна рамка)',
-    competencies: [
-      'Изготвяне на архитектурно-конструктивни чертежи (CAD/BIM) по Еврокод 2',
-      'Геодезическо трасиране, нивелация и количествено-стойностни сметки (КСС)',
-      'Контрол на строително-монтажни работи и безопасност по Наредба № 2'
-    ]
+    eqfLevel: 'Трета СПК • EQF Ниво 4 (Европейска квалификационна рамка)'
   },
   {
     code: '343010',
     profession: 'Финансист / Оперативен счетоводител',
     specialty: '3430101 Банково, застрахователно и митническо дело',
-    eqfLevel: 'Трета СПК • EQF Ниво 4 (Европейска квалификационна рамка)',
-    competencies: [
-      'Изготвяне на счетоводен баланс, ОПР и данъчно преобразуване по ЗКПО/ЗДДС',
-      'Финансов анализ на инвестиционни проекти (NPV, IRR, дисконтиране)',
-      'Митническо оформяне (ЕАД, ТАРИК) и банкови платежни операции'
-    ]
+    eqfLevel: 'Трета СПК • EQF Ниво 4 (Европейска квалификационна рамка)'
   },
   {
     code: '521010',
     profession: 'Машинен техник / Мехатроник',
     specialty: '5210105 Машини и системи с ЦПУ (CNC) / Авиационна техника',
-    eqfLevel: 'Трета СПК • EQF Ниво 4 (Европейска квалификационна рамка)',
-    competencies: [
-      'Програмиране на металорежещи машини с ЦПУ (G-code по ISO 6983) и CAD/CAM',
-      'Избор на конструкционни стомани, термообработка (Fe–Fe₃C) и допуски по ISO 286',
-      'Диагностика на хидравлични, пневматични и мехатронни задвижвания'
-    ]
+    eqfLevel: 'Трета СПК • EQF Ниво 4 (Европейска квалификационна рамка)'
   }
 ];
 
@@ -110,11 +83,14 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
   scoreText,
   gradeLabel,
   highlights,
-  initialDocMode = 'academic'
+  initialDocMode = 'academic',
+  distinction = false
 }) => {
-  const [docMode, setDocMode] = useState<'academic' | 'spk_europass'>(initialDocMode);
+  const docMode = initialDocMode;
+  const docTitle = distinction ? 'Грамота за отличен резултат' : 'Разпечатка на резултат';
+  const docSeal = distinction ? 'Отличен резултат • StudyBG' : 'Резултат • StudyBG';
   const [selectedSpkCode, setSelectedSpkCode] = useState<string>(SPK_PROFESSIONS[0].code);
-  const [studentName, setStudentName] = useState('Отличник на StudyBG');
+  const [studentName, setStudentName] = useState('');
   const [schoolAndGrade, setSchoolAndGrade] = useState('12. клас • Гимназиален етап');
   const [copied, setCopied] = useState(false);
 
@@ -124,8 +100,8 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
   );
 
   const certificateCode = useMemo(() => {
-    const dayStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    return docMode === 'spk_europass' ? `MON-SPK3-${selectedSpkCode}-${dayStamp}` : `SBG-${dayStamp}-600`;
+    const dayStamp = getTodayDateKey().replace(/-/g, '');
+    return docMode === 'spk_europass' ? `SBG-DIPPK-${selectedSpkCode}-${dayStamp}` : `SBG-${dayStamp}`;
   }, [docMode, selectedSpkCode]);
 
   if (!isOpen) return null;
@@ -149,7 +125,7 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
 <html lang="bg">
 <head>
   <meta charset="utf-8" />
-  <title>Грамота за Академично Отличие — ${studentName}</title>
+  <title>${isSpk ? 'Резултат от симулация на ДИППК' : docTitle} — ${escapeHtml(studentName || 'Ученик')}</title>
   <style>
     @page { size: A4 landscape; margin: 12mm; }
     * { box-sizing: border-box; }
@@ -308,29 +284,29 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
   <div class="cert-outer">
     <div class="cert-inner">
       <div class="badge-top">
-        ${isSpk ? 'StudyBG • Симулация на ДИППК • НЕ Е ОФИЦИАЛЕН ДОКУМЕНТ' : 'StudyBG • Национална дигитална академия за ДЗИ 12 & Трета СПК'}
+        ${isSpk ? 'StudyBG • Симулация на ДИППК • НЕ Е ОФИЦИАЛЕН ДОКУМЕНТ' : 'StudyBG • Тренировъчен резултат • НЕ Е ОФИЦИАЛЕН ДОКУМЕНТ'}
       </div>
-      <h1>${isSpk ? 'Резултат от симулация на ДИППК' : 'Удостоверение за Академично Отличие'}</h1>
+      <h1>${isSpk ? 'Резултат от симулация на ДИППК' : docTitle}</h1>
       <div class="subtitle">
         ${isSpk
           ? 'Тренировъчен резултат в StudyBG по формулата на Наредба № 1 на МОН (трета степен: 0,5 × теория + 0,5 × практика; оценка = точки × 0,06). Не удостоверява професионална квалификация.'
-          : 'Сертификат за систематична подготовка по държавните образователни стандарти на МОН'}
+          : 'Резултат от подготовка в учебната платформа StudyBG'}
       </div>
 
-      <div class="presented-to">${isSpk ? 'Резултат на:' : 'Настоящата грамота се връчва на:'}</div>
-      <div class="student-name">${studentName || 'Отличник на StudyBG'}</div>
-      <div class="school-line">${schoolAndGrade || '12. клас • Гимназиален етап'}</div>
+      <div class="presented-to">${isSpk || !distinction ? 'Резултат на:' : 'Грамотата се връчва на:'}</div>
+      <div class="student-name">${escapeHtml(studentName || 'Ученик в StudyBG')}</div>
+      <div class="school-line">${escapeHtml(schoolAndGrade || '12. клас • Гимназиален етап')}</div>
 
       <div class="achievement-box">
         <div class="achievement-title">
-          ${isSpk ? `Професия код ${selectedSpk.code}: „${selectedSpk.profession}“ • Специалност: ${selectedSpk.specialty}` : `${achievementTitle} (${examOrTrackLabel})`}
+          ${isSpk ? `Професия код ${selectedSpk.code}: „${selectedSpk.profession}“ • Специалност: ${selectedSpk.specialty}` : escapeHtml(`${achievementTitle} (${examOrTrackLabel})`)}
         </div>
         <div>
           <span class="score-pill">${scoreText}</span>
           <span class="score-pill">${gradeLabel}</span>
         </div>
         <ul class="highlights">
-          ${(isSpk ? selectedSpk.competencies : highlights).map((h) => `<li>✓ ${h}</li>`).join('')}
+          ${highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}
         </ul>
       </div>
 
@@ -339,9 +315,9 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
           <div><strong>Дата:</strong> ${formattedDate}</div>
           <div><strong>Код на разпечатката:</strong> <span style="font-family: monospace;">${certificateCode}</span></div>
         </div>
-        <div class="seal">${isSpk ? '★ Симулация • StudyBG ★' : '★ Стандарт Отличен 6.00 ★'}</div>
+        <div class="seal">${isSpk ? 'Симулация • StudyBG' : docSeal}</div>
         <div style="text-align: right;">
-          <div><strong>${isSpk ? 'StudyBG — тренировъчна платформа' : 'Академичен съвет на StudyBG'}</strong></div>
+          <div><strong>StudyBG — тренировъчна платформа</strong></div>
           <div>studybg.vercel.app</div>
         </div>
       </div>
@@ -365,7 +341,7 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
     const text =
       docMode === 'spk_europass'
         ? `Резултат от симулация на ДИППК (StudyBG — не е официален документ)\nУченик: ${studentName} (${schoolAndGrade})\nПрофесия: ${selectedSpk.code} ${selectedSpk.profession} (${selectedSpk.specialty})\nРезултат: ${scoreText} | ${gradeLabel}\nКод: ${certificateCode} • studybg.vercel.app`
-        : `Удостоверение за Академично Отличие (StudyBG)\nУченик: ${studentName} (${schoolAndGrade})\nПостижение: ${achievementTitle} — ${examOrTrackLabel}\nРезултат: ${scoreText} | ${gradeLabel}\nКод: ${certificateCode} • studybg.vercel.app`;
+        : `${docTitle} (StudyBG — не е официален документ)\nУченик: ${studentName} (${schoolAndGrade})\nПостижение: ${achievementTitle} — ${examOrTrackLabel}\nРезултат: ${scoreText} | ${gradeLabel}\nКод: ${certificateCode} • studybg.vercel.app`;
     navigator.clipboard?.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -383,10 +359,10 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
             </div>
             <div>
               <h2 id="cert-modal-title" className="text-base sm:text-lg font-bold text-slate-900">
-                Грамота за 6.00 и разпечатка от симулация на ДИППК
+                {docMode === 'spk_europass' ? 'Резултат от симулация на ДИППК' : docTitle}
               </h2>
               <p className="text-xs text-slate-500">
-                Персонализирай и разпечатай като А4 документ своето удостоверение от StudyBG (не е официален документ)
+                Персонализирай и разпечатай като А4 документ резултата си от StudyBG (не е официален документ)
               </p>
             </div>
           </div>
@@ -402,39 +378,6 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
 
         {/* Scrollable Content */}
         <div className="p-6 overflow-y-auto space-y-5">
-          {/* Document Template Switcher */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => setDocMode('academic')}
-              className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                docMode === 'academic'
-                  ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
-              }`}
-            >
-              <div className="text-xs font-bold">1. Академична Грамота за Отличие</div>
-              <div className={`text-[11px] mt-0.5 ${docMode === 'academic' ? 'text-blue-100' : 'text-slate-500'}`}>
-                За отличен резултат на ДЗИ, НВО и профилирана подготовка
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDocMode('spk_europass')}
-              className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                docMode === 'spk_europass'
-                  ? 'bg-brand-sapphire text-white border-brand-sapphire shadow-xs'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
-              }`}
-            >
-              <div className="text-xs font-bold">2. Резултат от симулация на ДИППК</div>
-              <div className={`text-[11px] mt-0.5 ${docMode === 'spk_europass' ? 'text-emerald-100' : 'text-slate-500'}`}>
-                Разпечатка за упражнение — не е свидетелство за професионална квалификация
-              </div>
-            </button>
-          </div>
-
           {docMode === 'spk_europass' && (
             <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
               <label className="block text-xs font-bold text-emerald-950">
@@ -493,7 +436,7 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
                 <span>
                   {docMode === 'spk_europass'
                     ? 'StudyBG • Симулация на ДИППК • не е официален документ'
-                    : 'StudyBG • Национална дигитална академия'}
+                    : 'StudyBG • Тренировъчен резултат • не е официален документ'}
                 </span>
               </div>
 
@@ -501,18 +444,18 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
                 <h3 className="text-lg sm:text-2xl font-bold uppercase tracking-wide text-slate-900 font-serif">
                   {docMode === 'spk_europass'
                     ? 'Резултат от симулация на ДИППК'
-                    : 'Удостоверение за Академично Отличие'}
+                    : docTitle}
                 </h3>
                 <p className="text-xs text-slate-500">
                   {docMode === 'spk_europass'
                     ? 'Тренировъчен резултат в StudyBG по формулата на Наредба № 1 на МОН (трета степен: 0,5 × теория + 0,5 × практика; оценка = точки × 0,06). Не удостоверява професионална квалификация.'
-                    : 'Връчва се за систематична подготовка по държавните образователни стандарти на МОН на:'}
+                    : distinction ? 'Връчва се на:' : 'Резултат на:'}
                 </p>
               </div>
 
               <div className="py-1">
                 <div className="text-xl sm:text-3xl font-bold text-blue-900 font-serif border-b-2 border-slate-200 inline-block px-6 pb-1">
-                  {studentName || 'Отличник на StudyBG'}
+                  {studentName || 'Ученик в StudyBG'}
                 </div>
                 <div className="text-xs font-semibold text-slate-500 mt-1">
                   {schoolAndGrade}
@@ -545,7 +488,7 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-                  {(docMode === 'spk_europass' ? selectedSpk.competencies : highlights).map((h) => (
+                  {highlights.map((h) => (
                     <span
                       key={h}
                       className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] text-slate-700 font-medium"
@@ -566,12 +509,12 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
 
                 <div className="px-3.5 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-800 font-bold uppercase tracking-wider text-[10px] flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-                  <span>{docMode === 'spk_europass' ? 'Симулация • StudyBG' : 'StudyBG • Отличен 6.00'}</span>
+                  <span>{docMode === 'spk_europass' ? 'Симулация • StudyBG' : docSeal}</span>
                 </div>
 
                 <div className="text-center sm:text-right">
                   <div className="font-bold text-slate-700">
-                    {docMode === 'spk_europass' ? 'StudyBG — тренировъчна платформа' : 'Академичен съвет на StudyBG'}
+                    StudyBG — тренировъчна платформа
                   </div>
                   <div>studybg.vercel.app</div>
                 </div>
@@ -596,7 +539,7 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
             ) : (
               <>
                 <Copy className="w-3.5 h-3.5 text-slate-500" />
-                <span>Копирай резюме на отличието</span>
+                <span>Копирай резюме</span>
               </>
             )}
           </button>

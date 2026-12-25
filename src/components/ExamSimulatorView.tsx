@@ -175,6 +175,7 @@ const ExamSimulatorScreen: React.FC<ExamSimulatorScreenProps> = (props) => {
         achievementTitle={`100-точкова Изпитна Симулация: ${currentLesson.title}`}
         examOrTrackLabel={`${currentLesson.subject} • ${currentLesson.grade}`}
         scoreText={`Резултат: ${totalPoints} / 100 точки`}
+        distinction={Boolean(examScale.scale) && (gradeInfo.numeric ?? 0) >= 5.5}
         gradeLabel={examScale.scale ? `Оценка: ${gradeInfo.grade}` : `Резултат: ${gradeInfo.grade} (НВО)`}
         highlights={[
           `Модул 1 (Тест): ${module1Points} / 40 т.`,

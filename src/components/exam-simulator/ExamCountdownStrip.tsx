@@ -21,7 +21,7 @@ export const ExamCountdownStrip: React.FC<{ sim: ExamSimulatorState }> = ({ sim 
             НВО 10. кл: <strong className="tabular-nums text-xs">{examCountdowns.nvo10.days}</strong> дни ({examCountdowns.nvo10.dateText})
           </span>
           <a
-            href="https://matura-plus.bg"
+            href="https://maturaplus.eu"
             target="_blank"
             rel="noopener noreferrer"
             className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-medium inline-flex items-center gap-1 transition-all shadow-2xs"

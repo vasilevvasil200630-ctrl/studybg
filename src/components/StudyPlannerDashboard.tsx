@@ -621,7 +621,7 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
                   className="w-full py-2 px-3 rounded-lg bg-brand-sapphire hover:bg-brand-sapphire-dark text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer"
                 >
                   <Award className="w-4 h-4" />
-                  <span>Генерирай Грамота / Сертификат за 6.00 (PDF / A4)</span>
+                  <span>Разпечатай напредъка си (PDF / A4)</span>
                 </button>
                 <button
                   type="button"
@@ -1157,7 +1157,7 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-brand-sapphire hover:bg-brand-sapphire-dark text-white font-bold text-xs transition-all cursor-pointer shrink-0"
           >
             <Award className="w-4 h-4" />
-            <span>Грамота за 6.00 / разпечатка от симулация на ДИППК</span>
+            <span>Разпечатай напредъка си (A4)</span>
           </button>
         </div>
 
@@ -1205,10 +1205,10 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
       <ExcellenceCertificateModal
         isOpen={isCertModalOpen}
         onClose={() => setIsCertModalOpen(false)}
-        achievementTitle="Систематична подготовка по „Моят План за 6.00“"
+        achievementTitle="Напредък по „Моят план“"
         examOrTrackLabel={activeExam.title}
         scoreText={`Индекс на готовност: ${overallReadinessPercent}%`}
-        gradeLabel={`Целева оценка: Отличен (${progress.targetGrade.toFixed(2)})`}
+        gradeLabel={`Цел: Отличен (${progress.targetGrade.toFixed(2)})`}
         highlights={[
           `Автори по канона: ${masteredAuthorsCount}/${totalAuthors}`,
           `Учебни теми: ${masteredLessonsCount}/${totalLessons}`,

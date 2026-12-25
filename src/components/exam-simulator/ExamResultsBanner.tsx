@@ -75,7 +75,7 @@ export const ExamResultsBanner: React.FC<{ sim: ExamSimulatorState }> = ({ sim }
                 className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition-colors shadow-xs"
               >
                 <Award className="w-3.5 h-3.5" />
-                <span>Дигитална Грамота / Сертификат (A4)</span>
+                <span>{(gradeInfo.numeric ?? 0) >= 5.5 ? 'Грамота за отличен резултат (A4)' : 'Разпечатай резултата (A4)'}</span>
               </button>
 
               <button

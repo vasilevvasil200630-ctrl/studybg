@@ -117,7 +117,7 @@ const STORAGE_REGISTRY: StorageRegistryEntry[] = [
   {
     keyName: 'studybg_newsletter_subscribers',
     category: 'По избор (Съгласие)',
-    purpose: 'Помни статуса на абонамент за седмичния изпитен бюлетин за НВО, ДЗИ и гимназиален етап',
+    purpose: 'Помни статуса на абонамент за бюлетина с ново съдържание за НВО, ДЗИ и гимназиален етап',
     retention: 'До отписване'
   },
   {

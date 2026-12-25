@@ -416,7 +416,7 @@ export const MON_LESSONS_PP_INF_M3: LessonData[] = writeLessons(base, 'pp-inform
       ['Как се намират учениците над средния успех?', 'С вложена заявка с AVG в условието.', 'SQL'],
     ],
     quiz: [
-      ['Как се показва цената с 20% ДДС като колона PriceWithVat?', ['SELECT Price + 20 PriceWithVat', 'SELECT Price * 1.2 AS PriceWithVat', 'SELECT PriceWithVat = Price', 'SELECT Price AS 1.2'], 1, 'Price * 1.2 изчислява цената с 20% ДДС, а AS PriceWithVat задава името на колоната в резултата. Price + 20 добавя 20 лева, а не 20%.'],
+      ['Как се показва цената с 20% ДДС като колона PriceWithVat?', ['SELECT Price + 20 PriceWithVat', 'SELECT Price * 1.2 AS PriceWithVat', 'SELECT PriceWithVat = Price', 'SELECT Price AS 1.2'], 1, 'Price * 1.2 изчислява цената с 20% ДДС, а AS PriceWithVat задава името на колоната в резултата. Price + 20 добавя 20 евро, а не 20%.'],
       ['Коя функция връща годината от дата?', ['YEAR()', 'LEN()', 'UPPER()', 'COUNT()'], 0, 'YEAR() връща годината от дата, например YEAR(BirthDate). LEN връща дължината на низ, UPPER го прави с главни букви, а COUNT брои редове.'],
       ['Какво намира SELECT Name FROM Students WHERE Average > (SELECT AVG(Average) FROM Students)?', ['всички ученици от таблицата', 'само най-добрия ученик', 'само средния успех', 'учениците над средния успех'], 3, 'Вложената заявка изчислява средния успех на всички ученици, а външната връща имената на тези с успех над него. Не връща всички ученици, нито само най-добрия.'],
       ['Какво връща LEN(N\'Мария\')?', ['6', '4', '5', '0'], 2, 'LEN връща броя на символите: М, а, р, и, я — 5. N пред низа само указва Unicode и не се брои.'],

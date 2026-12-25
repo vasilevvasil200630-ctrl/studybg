@@ -486,7 +486,7 @@ export const ModuleTwoBelLab: React.FC = () => {
                   </div>
                 </div>
 
-                <textarea
+                <textarea aria-label="Твоят отговор с 3–4 изречения"
                   rows={5}
                   value={studentDraft}
                   onChange={e => setStudentDraft(e.target.value)}
@@ -771,7 +771,7 @@ export const ModuleTwoBelLab: React.FC = () => {
                     Зареди скелета в черновата ➔
                   </button>
                 </div>
-                <textarea
+                <textarea aria-label="Чернова за Задача 41"
                   rows={8}
                   value={studentDraft}
                   onChange={e => setStudentDraft(e.target.value)}

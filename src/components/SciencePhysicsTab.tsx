@@ -82,7 +82,7 @@ export const SciencePhysicsTab: React.FC = () => {
                 <span>Съпротивление R₁:</span>
                 <span className="tabular-nums text-blue-700">{r1} Ω</span>
               </div>
-              <input
+              <input aria-label="Съпротивление R₁"
                 type="range"
                 min={1}
                 max={30}
@@ -97,7 +97,7 @@ export const SciencePhysicsTab: React.FC = () => {
                 <span>Съпротивление R₂:</span>
                 <span className="tabular-nums text-blue-700">{r2} Ω</span>
               </div>
-              <input
+              <input aria-label="Съпротивление R₂"
                 type="range"
                 min={1}
                 max={30}
@@ -112,7 +112,7 @@ export const SciencePhysicsTab: React.FC = () => {
                 <span>Напрежение U:</span>
                 <span className="tabular-nums text-amber-700">{voltage} V</span>
               </div>
-              <input
+              <input aria-label="Напрежение U"
                 type="range"
                 min={2}
                 max={48}
@@ -181,7 +181,7 @@ export const SciencePhysicsTab: React.FC = () => {
                 <span>Дължина на вълната λ на падащата светлина:</span>
                 <span className="tabular-nums text-blue-700">{wavelengthNm} nm ({photonEnergyEv} eV)</span>
               </div>
-              <input
+              <input aria-label="Дължина на вълната λ на падащата светлина"
                 type="range"
                 min={180}
                 max={750}
@@ -250,7 +250,7 @@ export const SciencePhysicsTab: React.FC = () => {
                   <span className="text-slate-600">Нагревател t₁:</span>
                   <strong className="tabular-nums text-amber-700">{carnotHotC} °C ({t1Kelvin} K)</strong>
                 </div>
-                <input
+                <input aria-label="Нагревател t₁"
                   type="range"
                   min={100}
                   max={600}
@@ -265,7 +265,7 @@ export const SciencePhysicsTab: React.FC = () => {
                   <span className="text-slate-600">Охладител t₂:</span>
                   <strong className="tabular-nums text-brand-sapphire">{carnotColdC} °C ({t2Kelvin} K)</strong>
                 </div>
-                <input
+                <input aria-label="Охладител t₂"
                   type="range"
                   min={-20}
                   max={90}
@@ -307,7 +307,7 @@ export const SciencePhysicsTab: React.FC = () => {
                   <span className="text-slate-600">Линеен ток I_L:</span>
                   <strong className="tabular-nums text-brand-sapphire">{threePhaseLineCurrentA} A</strong>
                 </div>
-                <input
+                <input aria-label="Линеен ток I_L"
                   type="range"
                   min={10}
                   max={250}
@@ -322,7 +322,7 @@ export const SciencePhysicsTab: React.FC = () => {
                   <span className="text-slate-600">Фактор cos φ:</span>
                   <strong className="tabular-nums text-emerald-700">{threePhaseCosPhi.toFixed(2)}</strong>
                 </div>
-                <input
+                <input aria-label="Фактор cos φ"
                   type="range"
                   min={0.5}
                   max={1.0}

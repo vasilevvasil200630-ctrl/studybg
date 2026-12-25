@@ -658,7 +658,7 @@ export const EnglishDziLab: React.FC = () => {
                   </button>
                 </div>
 
-                <textarea
+                <textarea aria-label="Твоят текст на английски"
                   rows={10}
                   value={draftText}
                   onChange={(e) => setDraftText(e.target.value)}

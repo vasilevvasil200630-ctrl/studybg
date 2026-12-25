@@ -305,7 +305,7 @@ export const CultureHubView: React.FC<CultureHubViewProps> = ({
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
               <Search className="w-4 h-4" />
             </div>
-            <input
+            <input aria-label="Търси загадка по име"
               type="text"
               value={mysterySearchQuery}
               onChange={(e) => setMysterySearchQuery(e.target.value)}

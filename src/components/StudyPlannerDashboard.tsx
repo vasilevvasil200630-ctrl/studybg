@@ -212,7 +212,7 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
   const unresolvedErrorsCount = errorBankService.getUnresolvedCount();
   const errorCleanPercent =
     allErrors.length === 0
-      ? 100
+      ? 0 // без решени тестове няма какво да се отчита като готовност
       : Math.round(((allErrors.length - unresolvedErrorsCount) / allErrors.length) * 100);
 
   const overallReadinessPercent = Math.round(
@@ -799,12 +799,14 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
                   <AlertCircle className="w-4 h-4 text-rose-600" />
                 )}
               </div>
-              <span className="text-sm font-bold tabular-nums text-emerald-700">{errorCleanPercent}%</span>
+              <span className="text-sm font-bold tabular-nums text-emerald-700">{allErrors.length === 0 ? '—' : `${errorCleanPercent}%`}</span>
             </div>
             <h3 className="text-sm font-bold text-slate-900">Досие в Банка с грешки</h3>
             <p className="text-xs text-slate-500">
-              {unresolvedErrorsCount === 0
-                ? '0 неизчистени грешки! Досието ти е безупречно.'
+              {allErrors.length === 0
+                ? 'Още няма записани грешки. Реши тест и сгрешените въпроси ще се появят тук.'
+                : unresolvedErrorsCount === 0
+                ? 'Всички записани грешки са преодолени.'
                 : `${unresolvedErrorsCount} активни грешки чакат повторно решаване.`}
             </p>
             <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">

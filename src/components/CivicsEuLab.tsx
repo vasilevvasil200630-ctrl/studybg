@@ -684,7 +684,7 @@ export const CivicsEuLab: React.FC = () => {
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
                   Твоята писмена аргументация по казуса:
                 </label>
-                <textarea
+                <textarea aria-label="Твоята писмена аргументация по казуса"
                   rows={8}
                   value={currentDraft}
                   onChange={e =>

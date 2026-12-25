@@ -102,8 +102,8 @@ export const ErrorBankView: React.FC<ErrorBankViewProps> = ({
   }
 
   const quizErrorsWithData = errors
-    .filter(e => e.type === 'quiz_question' && e.rawQuestionData)
-    .map(e => e.rawQuestionData as QuizQuestion);
+    .filter(e => e.type === 'quiz_question' && e.rawQuestionData && !e.resolved)
+    .map(e => ({ ...(e.rawQuestionData as QuizQuestion), sourceLessonId: e.lessonId }));
 
   return (
     <div className="space-y-6">
@@ -143,7 +143,7 @@ export const ErrorBankView: React.FC<ErrorBankViewProps> = ({
                 }
               }}
               disabled={isAiDiagnosing}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-colors whitespace-nowrap cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-colors text-left sm:whitespace-nowrap cursor-pointer"
             >
               {isAiDiagnosing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
               <span>{isAiDiagnosing ? 'Анализирам пропуските...' : `AI диагностика на грешките (${AI_EXAMINER_LABEL})`}</span>

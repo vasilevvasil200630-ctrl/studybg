@@ -54,7 +54,6 @@ export const ParentCodeCard: React.FC<ParentCodeCardProps> = ({
 
   // Copy status
   const [copiedCode, setCopiedCode] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   // Email input & invite state
   const [inviteEmailInput, setInviteEmailInput] = useState('');
@@ -114,21 +113,6 @@ export const ParentCodeCard: React.FC<ParentCodeCardProps> = ({
     }
   };
 
-  const handleCopyLink = async () => {
-    const origin =
-      typeof window !== 'undefined' ? window.location.origin : 'https://studybg.vercel.app';
-    const inviteUrl = `${origin}/?code=${formattedCode}#planner`;
-    const success = await copyToClipboard(inviteUrl);
-    if (success) {
-      setCopiedLink(true);
-      setStatusMessage('Линкът с покана е копиран в клипборда!');
-      setTimeout(() => {
-        setCopiedLink(false);
-        setStatusMessage(null);
-      }, 2500);
-    }
-  };
-
   // 1. Send Email Invite & Weekly Digest Handler (Option A)
   const handleSendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,9 +143,12 @@ export const ParentCodeCard: React.FC<ParentCodeCardProps> = ({
       setInviteEmailInput('');
       setStatusMessage(
         dispatch.deliveredVia === 'resend'
-          ? `Седмичният отчет и поканата бяха изпратени чрез Resend до ${emailToSend}!`
-          : `Връзката с ${emailToSend} е активирана! Седмичният отчет е готов.`
+          ? `Отчетът беше изпратен до ${emailToSend}.`
+          : `Отчетът НЕ беше изпратен автоматично. Отвори се имейл програмата ти с готово писмо до ${emailToSend} — изпрати го оттам.`
       );
+      if (dispatch.deliveredVia === 'mailto' && dispatch.mailtoUrl) {
+        window.location.href = dispatch.mailtoUrl;
+      }
       onConnectionChanged?.(true, emailToSend);
     } catch (err: unknown) {
       setInviteError(
@@ -225,7 +212,7 @@ export const ParentCodeCard: React.FC<ParentCodeCardProps> = ({
               Родителски контрол и седмичен напредък
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
-              Свържи родителски имейл, за да получава автоматични официални отчети за решените задачи, симулациите и готовността за ДЗИ по стандартите на МОН.
+              Изпрати на родител отчет за решените задачи, симулациите и темите за преговор. Отчетът тръгва само когато натиснеш бутона.
             </p>
           </div>
         </div>
@@ -241,7 +228,7 @@ export const ParentCodeCard: React.FC<ParentCodeCardProps> = ({
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
               </span>
-              <span>Активна синхронизация:</span>
+              <span>Родителски имейл:</span>
               <span className="font-mono font-bold text-emerald-800">
                 {maskEmail(parentEmail)}
               </span>
@@ -249,7 +236,7 @@ export const ParentCodeCard: React.FC<ParentCodeCardProps> = ({
           ) : (
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-xs font-semibold text-amber-800 shadow-2xs">
               <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
-              <span>Статус: Очаква свързване</span>
+              <span>Няма добавен родителски имейл</span>
             </div>
           )}
 
@@ -281,11 +268,11 @@ export const ParentCodeCard: React.FC<ParentCodeCardProps> = ({
             <div className="flex items-center gap-2 mb-2">
               <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100/80 border border-emerald-300 px-2 py-0.5 text-xs font-bold text-emerald-800">
                 <Lightbulb className="h-3 w-3 text-emerald-600" />
-                Препоръчително: Директна покана и седмичен дайджест по имейл
+                Отчет по имейл
               </span>
             </div>
             <p className="text-xs text-slate-500 mb-3 leading-relaxed">
-              Въведи пощата на родителя. Системата автоматично ще му изпрати официален седмичен отчет чрез Resend с бутон за достъп до Родителския портал.
+              Въведи пощата на родителя и изпрати отчета за последните 7 дни. Следващия отчет изпращаш отново оттук.
             </p>
           </div>
 
@@ -298,13 +285,13 @@ export const ParentCodeCard: React.FC<ParentCodeCardProps> = ({
             )}
 
             <span id="parent-email-hint" className="block text-[11px] font-medium text-slate-500">
-              Формат: roditel@example.bg (получава седмичния отчет на {formattedCode})
+              Формат: roditel@example.bg (получава отчета на {formattedCode})
             </span>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
               <div className="relative flex-1">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <input
+                <input aria-label="Имейл на родител"
                   type="email"
                   required
                   autoComplete="email"
@@ -339,7 +326,7 @@ export const ParentCodeCard: React.FC<ParentCodeCardProps> = ({
                 ) : (
                   <>
                     <Send className="h-3.5 w-3.5" />
-                    <span>{isConnected ? 'Изпрати нов отчет' : 'Изпрати покана'}</span>
+                    <span>{isConnected ? 'Изпрати нов отчет' : 'Изпрати отчет'}</span>
                   </>
                 )}
               </button>
@@ -353,11 +340,11 @@ export const ParentCodeCard: React.FC<ParentCodeCardProps> = ({
             <div className="flex items-center gap-2 mb-2">
               <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-xs font-bold text-[#0a4b82]">
                 <KeyRound className="h-3 w-3" />
-                Бърз код за достъп (ПИН)
+                Код на ученика
               </span>
             </div>
             <p className="text-xs text-slate-500 mb-3.5 leading-relaxed">
-              Родителят може да въведе този 6-символен код ръчно в Родителския портал.
+              Кодът важи за Родителския портал на това устройство. Напредъкът се пази тук, затова от друго устройство родителят вижда само отчета по имейл.
             </p>
           </div>
 
@@ -408,27 +395,6 @@ export const ParentCodeCard: React.FC<ParentCodeCardProps> = ({
                   className={`h-3 w-3 ${regenerating ? 'animate-spin text-indigo-600' : ''}`}
                 />
                 <span>Генерирай нов код при нужда</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                className="inline-flex items-center gap-1 text-slate-500 hover:text-emerald-600 font-semibold transition-colors cursor-pointer"
-                title="Копирай пълен URL адрес с попълнен код"
-              >
-                {copiedLink ? (
-                  <>
-                    <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-                    <span className="text-emerald-800 font-bold">Линкът е копиран!</span>
-                  </>
-                ) : (
-                  <>
-                    <span>🔗</span>
-                    <span className="underline decoration-slate-300 underline-offset-2">
-                      Директен линк
-                    </span>
-                  </>
-                )}
               </button>
             </div>
           </div>

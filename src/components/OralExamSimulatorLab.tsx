@@ -778,7 +778,7 @@ export const OralExamSimulatorLab: React.FC<OralExamSimulatorLabProps> = ({
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 1. Избери учебен предмет:
               </label>
-              <select
+              <select aria-label="Избери учебен предмет"
                 value={selectedSubject}
                 onChange={(e) => {
                   const subj = e.target.value;
@@ -808,7 +808,7 @@ export const OralExamSimulatorLab: React.FC<OralExamSimulatorLabProps> = ({
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 2. Избери конкретен урок ({filteredLessons.length} теми):
               </label>
-              <select
+              <select aria-label="Избери конкретен урок"
                 value={activeLesson.id}
                 onChange={(e) => {
                   const found = lessons.find((l) => l.id === e.target.value);
@@ -1022,7 +1022,7 @@ export const OralExamSimulatorLab: React.FC<OralExamSimulatorLabProps> = ({
             </div>
           )}
 
-          <textarea
+          <textarea aria-label="Твоят устен отговор"
             rows={4}
             value={studentAnswer}
             onChange={(e) => setStudentAnswer(e.target.value)}

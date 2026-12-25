@@ -151,7 +151,7 @@ export const CultureWondersView: React.FC = () => {
         <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
           <Search className="w-4 h-4" />
         </div>
-        <input
+        <input aria-label="Търси природно чудо по име, планина, легенда или геоложки факт"
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}

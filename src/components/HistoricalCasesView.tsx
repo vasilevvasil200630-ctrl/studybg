@@ -232,7 +232,7 @@ export const HistoricalCasesView: React.FC<HistoricalCasesViewProps> = () => {
 
           <div className="relative w-full md:w-64">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
+            <input aria-label="Търси казус, владетел"
               type="text"
               placeholder="Търси казус, владетел..."
               value={searchQuery}
@@ -323,9 +323,9 @@ export const HistoricalCasesView: React.FC<HistoricalCasesViewProps> = () => {
               </span>
             </div>
 
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 leading-snug">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 leading-snug">
               {activeCase.title}
-            </h1>
+            </h2>
 
             {/* Historical Dilemma Card */}
             <div className="p-4 sm:p-5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-amber-950 space-y-2">
@@ -624,7 +624,7 @@ export const HistoricalCasesView: React.FC<HistoricalCasesViewProps> = () => {
             </div>
 
             {/* Textarea */}
-            <textarea
+            <textarea aria-label="Твоят отговор по казуса"
               rows={8}
               value={essayDraft}
               onChange={(e) => setEssayDraft(e.target.value)}

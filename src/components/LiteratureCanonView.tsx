@@ -129,7 +129,7 @@ export const LiteratureCanonView: React.FC<LiteratureCanonViewProps> = ({ onOpen
         {/* Search Input */}
         <div className="relative w-full md:w-64 shrink-0">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
+          <input aria-label="Търси автор или творба"
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -402,12 +402,12 @@ export const LiteratureCanonView: React.FC<LiteratureCanonViewProps> = ({ onOpen
                 Въведи произволно заглавие за есе или ЛИС върху <strong>{activeAuthor.name}</strong> и получи готова 30-точкова разработка:
               </p>
               <div className="flex flex-col sm:flex-row gap-2">
-                <input
+                <input aria-label="Тема за есе или ЛИС"
                   type="text"
                   value={customAiTopic}
                   onChange={(e) => setCustomAiTopic(e.target.value)}
                   placeholder={`Напр.: Проблемът за избора и свободата у ${activeAuthor.name}...`}
-                  className="flex-1 px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder:text-blue-300 focus:outline-none focus:border-amber-400"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder:text-blue-300 focus:outline-none focus:border-amber-400"
                 />
                 <button
                   type="button"

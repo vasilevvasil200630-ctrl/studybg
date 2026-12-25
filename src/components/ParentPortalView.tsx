@@ -112,6 +112,13 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
       return;
     }
 
+    if (normalized !== stripStudentCodePrefix(normalizeParentCode(portalState.studentCode))) {
+      setLinkError(
+        'Този код не е от това устройство. Напредъкът се пази на устройството на ученика: отворете Родителския портал там или поискайте отчет по имейл.'
+      );
+      return;
+    }
+
     const emailClean = parentEmailModalInput.trim().toLowerCase();
     if (!emailClean || !emailClean.includes('@') || !emailClean.includes('.')) {
       setLinkError('Моля, въведете валиден имейл адрес за получаване на седмичните отчети.');
@@ -136,13 +143,16 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
 
       setLinkSuccess(
         sendRes.deliveredVia === 'resend'
-          ? `Успешно свързване! Първият седмичен отчет беше изпратен на ${emailClean}.`
-          : `Ученикът (${updatedState.studentCode}) беше свързан успешно с ${emailClean}!`
+          ? `Имейлът е запазен и отчетът беше изпратен на ${emailClean}.`
+          : `Имейлът е запазен, но отчетът НЕ беше изпратен автоматично. Изпратете го от имейл програмата, която се отвори.`
       );
+      if (sendRes.deliveredVia === 'mailto' && sendRes.mailtoUrl) {
+        window.location.href = sendRes.mailtoUrl;
+      }
       setTimeout(() => {
         setShowLinkModal(false);
         setLinkSuccess(null);
-      }, 1500);
+      }, 4000);
     } catch {
       setLinkError('Възникна грешка при свързването.');
     } finally {
@@ -278,7 +288,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
                     stroke="currentColor"
                     strokeWidth="10"
                     strokeDasharray={2 * Math.PI * 58}
-                    strokeDashoffset={2 * Math.PI * 58 * (1 - childData.monReadiness / 100)}
+                    strokeDashoffset={2 * Math.PI * 58 * (1 - (childData.averageExamPercent ?? 0) / 100)}
                     strokeLinecap="round"
                     className="text-emerald-700 transition-all duration-1000 ease-out"
                     fill="transparent"
@@ -286,25 +296,27 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
                 </svg>
                 <div className="absolute flex flex-col items-center justify-center">
                   <span className="text-3xl font-black text-slate-900 tabular-nums">
-                    {childData.monReadiness}%
+                    {childData.averageExamPercent === null ? '—' : `${childData.averageExamPercent}%`}
                   </span>
                   <span className="text-xs font-medium text-slate-500">
-                    Готовност
+                    Среден резултат
                   </span>
                 </div>
               </div>
 
               <h3 className="mt-3 text-sm font-bold text-slate-900">
-                {childData.monReadiness >= 80
+                {childData.averageExamPercent === null
+                  ? 'Още няма решена симулация'
+                  : childData.averageExamPercent >= 80
                   ? 'Отличен напредък'
-                  : childData.monReadiness >= 55
+                  : childData.averageExamPercent >= 55
                   ? 'Добро темпо на усвояване'
                   : 'Изисква допълнителна подготовка'}
               </h3>
               <p className="mt-1 text-xs text-slate-500">
-                Прогнозна оценка:{' '}
+                Оценка по скалата за ДЗИ:{' '}
                 <strong className="text-emerald-800">
-                  {childData.estimatedGrade}
+                  {childData.estimatedGrade ?? 'след първата симулация'}
                 </strong>
               </p>
             </div>
@@ -332,19 +344,19 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
             <div className="mt-6 space-y-3">
               <div>
                 <div className="flex justify-between text-xs font-medium text-slate-600 mb-1">
-                  <span>Успеваемост по канон и езикова норма</span>
-                  <span className="tabular-nums">{childData.bel.averagePercent || 0}%</span>
+                  <span>Среден резултат от симулациите</span>
+                  <span className="tabular-nums">{childData.bel.averagePercent === null ? '—' : `${childData.bel.averagePercent}%`}</span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-slate-100">
                   <div
                     className="h-2 rounded-full bg-[#1ea858] transition-all duration-500"
-                    style={{ width: `${childData.bel.averagePercent || 5}%` }}
+                    style={{ width: `${childData.bel.averagePercent ?? 0}%` }}
                   />
                 </div>
               </div>
 
               <div className="flex items-center justify-between rounded-xl bg-emerald-50/50 p-3 text-xs text-slate-600">
-                <span>Решени модули и тестове</span>
+                <span>Решени изпитни симулации</span>
                 <span className="font-bold text-slate-900 tabular-nums">
                   {childData.bel.testsDone}
                 </span>
@@ -374,13 +386,13 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
             <div className="mt-6 space-y-3">
               <div>
                 <div className="flex justify-between text-xs font-medium text-slate-600 mb-1">
-                  <span>Успеваемост по профилиращи теми</span>
-                  <span className="tabular-nums">{childData.math.averagePercent || 0}%</span>
+                  <span>Среден резултат от симулациите</span>
+                  <span className="tabular-nums">{childData.math.averagePercent === null ? '—' : `${childData.math.averagePercent}%`}</span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-slate-100">
                   <div
                     className="h-2 rounded-full bg-blue-600 transition-all duration-500"
-                    style={{ width: `${childData.math.averagePercent || 5}%` }}
+                    style={{ width: `${childData.math.averagePercent ?? 0}%` }}
                   />
                 </div>
               </div>
@@ -416,7 +428,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
             {childData.weakAreas.length === 0 ? (
               <div className="rounded-2xl bg-slate-50 p-6 text-center text-xs text-slate-500">
                 <CheckCircle2 className="mx-auto h-6 w-6 text-emerald-500 mb-2" />
-                Няма засечени сериозни пропуски! Ученикът се справя уверено с основните теми за ДЗИ.
+                Още няма записани грешки. Те се появяват тук, след като ученикът реши тест или симулация.
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -434,7 +446,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
                       </span>
                     </div>
                     <span className="font-mono font-bold text-rose-700 shrink-0">
-                      {w.avgPct}% успеваемост
+                      {w.valueLabel}
                     </span>
                   </div>
                 ))}
@@ -453,7 +465,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
                   Силни страни и усвоени модули
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Теми и автори от канона с резултат 80% или по-висок
+                  Симулации с 80% или повече и отбелязани като научени автори
                 </p>
               </div>
             </div>
@@ -478,7 +490,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
                       </span>
                     </div>
                     <span className="font-mono font-bold text-emerald-800 shrink-0">
-                      {s.avgPct}% овладяно
+                      {s.valueLabel}
                     </span>
                   </div>
                 ))}
@@ -514,7 +526,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
           {/* Overall Curriculum Progress Bar */}
           <div className="mt-4 rounded-2xl bg-slate-50/70 p-4 border border-slate-100">
             <div className="flex justify-between text-xs font-bold text-slate-700 mb-1.5">
-              <span>Обща готовност по изпитния конспект за ДЗИ</span>
+              <span>Усвоени автори и основни теми за ДЗИ</span>
               <span className="text-[#0a4b82] font-black tabular-nums">
                 {childData.topicMastery.overallProgressPct}%
               </span>
@@ -537,7 +549,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
             <div className="space-y-3">
               <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
                 <CheckCircle2 className="h-4 w-4" />
-                <span>Последно овладени теми и автори (100% готовност)</span>
+                <span>Последно отбелязани като усвоени</span>
               </div>
 
               {childData.topicMastery.recentlyMastered.length === 0 ? (
@@ -592,7 +604,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
               {childData.topicMastery.needsReview.length === 0 ? (
                 <div className="rounded-2xl border border-slate-100 bg-slate-50/50 p-5 text-center text-xs text-slate-500">
                   <CheckCircle2 className="mx-auto h-5 w-5 text-emerald-500 mb-1" />
-                  Всички взети тестове са без активни грешки. Няма теми със затруднения.
+                  Няма активни грешки за преговор.
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -644,7 +656,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
               </h3>
             </div>
             <span className="text-xs text-slate-500">
-              Общо {childData.totalTestsDone} решени модула/симулации
+              Решени симулации: {childData.totalTestsDone}
             </span>
           </div>
 
@@ -740,7 +752,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
                   Свързване на родителски имейл с код
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Активирай седмичния аналитичен дайджест по стандартите на МОН
+                  Запази имейла и изпрати отчет за последните 7 дни
                 </p>
               </div>
             </div>
@@ -750,7 +762,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
                   Код на ученика
                 </label>
-                <input
+                <input aria-label="Код на ученика"
                   type="text"
                   value={inputCode}
                   onChange={(e) => setInputCode(e.target.value.toUpperCase())}
@@ -767,7 +779,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
                 <span id="modal-parent-email-hint" className="block text-[11px] text-slate-500 mb-1">
                   Формат: roditel@example.bg
                 </span>
-                <input
+                <input aria-label="Имейл на родител"
                   type="email"
                   required
                   autoComplete="email"
@@ -787,7 +799,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
                   className="mt-0.5 rounded border-slate-300 text-[#0a4b82] focus:ring-[#0a4b82]"
                 />
                 <span>
-                  Потвърждавам, че съм родител/настойник на ученика и желая да получавам седмични отчети за напредъка по ДЗИ съгласно правилата за поверителност (GDPR).
+                  Потвърждавам, че съм родител/настойник на ученика и желая да получа отчет за напредъка по ДЗИ съгласно правилата за поверителност (GDPR).
                 </span>
               </label>
 

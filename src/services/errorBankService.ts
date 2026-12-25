@@ -39,6 +39,9 @@ function syncCache(items: SavedErrorItem[], rawJson: string | null): void {
   cachedUnresolvedCount = unresolved;
 }
 
+const isSameQuestion = (e: SavedErrorItem, q: QuizQuestion): boolean =>
+  e.questionOrRequirement.trim().toLowerCase() === q.question.trim().toLowerCase();
+
 export const errorBankService = {
   getAllErrors(): SavedErrorItem[] {
     try {
@@ -75,10 +78,14 @@ export const errorBankService = {
     selectedOptionIndex: number
   ): SavedErrorItem {
     const errors = [...this.getAllErrors()];
-    const existingIndex = errors.findIndex(e => e.id === `quiz-${question.id}-${lesson.id}`);
+    // Номерата се повтарят между вариантите на теста, затова въпросът се разпознава по текста си
+    const existingIndex = errors.findIndex(e => e.type === 'quiz_question' && isSameQuestion(e, question));
+    const baseId = `quiz-${question.id}-${lesson.id}`;
+    let id = existingIndex >= 0 ? errors[existingIndex].id : baseId;
+    for (let n = 2; existingIndex < 0 && errors.some(e => e.id === id); n++) id = `${baseId}-${n}`;
 
     const newError: SavedErrorItem = {
-      id: `quiz-${question.id}-${lesson.id}`,
+      id,
       type: 'quiz_question',
       lessonId: lesson.id,
       lessonTitle: lesson.title,
@@ -101,6 +108,15 @@ export const errorBankService = {
 
     this.saveErrors(errors);
     return newError;
+  },
+
+  /** Верен отговор на вече сгрешен въпрос: грешката се отбелязва като преодоляна */
+  resolveQuizError(question: QuizQuestion): void {
+    const errors = this.getAllErrors();
+    if (!errors.some(e => !e.resolved && e.type === 'quiz_question' && isSameQuestion(e, question))) return;
+    this.saveErrors(
+      errors.map(e => (e.type === 'quiz_question' && isSameQuestion(e, question) ? { ...e, resolved: true } : e))
+    );
   },
 
   recordNotebookMissingItem(

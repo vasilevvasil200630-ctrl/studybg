@@ -951,7 +951,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
           {/* Търсачка */}
           <div className="relative w-full lg:w-80">
             <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
+            <input aria-label="Търси предмет, специалност, тема"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -1158,7 +1158,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                   {oopAverage.toFixed(2)}
                 </span>
               </div>
-              <input
+              <input aria-label="Среден успех по общообразователни предмети"
                 type="range"
                 min={3.0}
                 max={6.0}
@@ -1181,7 +1181,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                   {specAverage.toFixed(2)}
                 </span>
               </div>
-              <input
+              <input aria-label="Среден успех по специални предмети"
                 type="range"
                 min={3.0}
                 max={6.0}
@@ -1206,7 +1206,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                   {dziBelGrade.toFixed(2)}
                 </span>
               </div>
-              <input
+              <input aria-label="Оценка от ДЗИ по български език"
                 type="range"
                 min={3.0}
                 max={6.0}
@@ -1228,7 +1228,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                   {secondExamTheoryGrade.toFixed(2)}
                 </span>
               </div>
-              <input
+              <input aria-label="Оценка от втория изпит — теория"
                 type="range"
                 min={3.0}
                 max={6.0}
@@ -1249,7 +1249,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                     {dippkPracticeGrade.toFixed(2)}
                   </span>
                 </div>
-                <input
+                <input aria-label="Оценка от изпита по практика"
                   type="range"
                   min={3.0}
                   max={6.0}
@@ -1591,7 +1591,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                       <span>НВО Български език и литература (0–100 т.):</span>
                       <span className="tabular-nums text-brand-sapphire text-base">{nvoBelPts} т.</span>
                     </div>
-                    <input
+                    <input aria-label="НВО Български език и литература (0–100 т)"
                       type="range"
                       min={30}
                       max={100}
@@ -1606,7 +1606,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                       <span>НВО Математика (0–100 т.):</span>
                       <span className="tabular-nums text-emerald-700 text-base">{nvoMathPts} т.</span>
                     </div>
-                    <input
+                    <input aria-label="НВО Математика (0–100 т)"
                       type="range"
                       min={30}
                       max={100}
@@ -1621,7 +1621,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                       <label className="block text-xs font-bold text-slate-600">
                         1-ви предмет от свидетелството (7. клас):
                       </label>
-                      <select
+                      <select aria-label="1-ви предмет от свидетелството (7. клас)"
                         value={grade7Subj1Pts}
                         onChange={(e) => setGrade7Subj1Pts(Number(e.target.value))}
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-900"
@@ -1636,7 +1636,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                       <label className="block text-xs font-bold text-slate-600">
                         2-ри предмет от свидетелството (7. клас):
                       </label>
-                      <select
+                      <select aria-label="2-ри предмет от свидетелството (7. клас)"
                         value={grade7Subj2Pts}
                         onChange={(e) => setGrade7Subj2Pts(Number(e.target.value))}
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-900"
@@ -1758,7 +1758,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                       <span>1-ви Конкурсен изпит / Профилна матура (Математика / Биология):</span>
                       <span className="tabular-nums text-emerald-700 text-base">{uniKsi1Grade.toFixed(2)}</span>
                     </div>
-                    <input
+                    <input aria-label="1-ви Конкурсен изпит / Профилна матура (Математика / Биология)"
                       type="range"
                       min={3.0}
                       max={6.0}
@@ -1774,7 +1774,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                       <span>2-ри Конкурсен изпит (Химия / Физика / История / Икономика):</span>
                       <span className="tabular-nums text-blue-400 text-base">{uniKsi2Grade.toFixed(2)}</span>
                     </div>
-                    <input
+                    <input aria-label="2-ри Конкурсен изпит (Химия / Физика / История / Икономика)"
                       type="range"
                       min={3.0}
                       max={6.0}

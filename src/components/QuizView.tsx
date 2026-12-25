@@ -5,6 +5,7 @@ import type { AppNavTab } from './Navbar';
 import { EmailShareModal } from './EmailShareModal';
 import { RichText } from './RichText';
 import { studyProgressService } from '../services/studyProgressService';
+import { errorBankService } from '../services/errorBankService';
 import { generateInfiniteLessonQuiz, topicQuestionPool } from '../services/infiniteQuizGenerator';
 
 const POSITIONAL_OPTION_RE = /^(всички изброени|и двете|никое от|горните|точки а и б)/i;
@@ -146,8 +147,14 @@ export function formatWorksheetAsText(ws: DualGroupWorksheet, includeKey = true)
   return lines.join('\n');
 }
 
+/** Отличен по стандартната формула 2 + 4 · (верни / всички) */
+export const isExcellentResult = (correct: number, total: number): boolean =>
+  total > 0 && 2 + 4 * (correct / total) >= 5.5;
+
 interface QuizViewProps {
   questions: QuizQuestion[];
+  /** Сборен тест от грешки или каталог — резултатът не се отнася за текущия урок */
+  isPractice?: boolean;
   currentLesson?: LessonData;
   allLessons?: LessonData[];
   onReviewFlashcards: () => void;
@@ -157,6 +164,7 @@ interface QuizViewProps {
 
 export const QuizView: React.FC<QuizViewProps> = ({
   questions,
+  isPractice = false,
   currentLesson,
   allLessons,
   onReviewFlashcards,
@@ -201,6 +209,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
     }));
   };
 
+  const isFullLessonTest = !isPractice && activeQuestions.length >= questions.length;
   const answeredCount = Object.keys(selectedAnswers).length;
   const isAllAnswered = answeredCount === activeQuestions.length;
 
@@ -268,18 +277,16 @@ export const QuizView: React.FC<QuizViewProps> = ({
       const chosen = selectedAnswers[q.id];
       if (chosen === q.correctIndex) {
         correctCount++;
+        errorBankService.resolveQuizError(q);
       } else if (chosen !== undefined) {
         onRecordError?.(q, chosen);
       }
     });
 
-    // Автоматично отбелязване на урока като усвоен при Отличен (>= 5.50)
-    if (currentLesson && activeQuestions.length > 0) {
-      const numericGrade = 2 + 4 * (correctCount / activeQuestions.length);
-      if (numericGrade >= 5.5) {
-        studyProgressService.markLessonMastered(currentLesson.id);
-        setIsLessonMastered(true);
-      }
+    // Урокът е усвоен само при Отличен (>= 5.50) на целия тест, не на част от него
+    if (currentLesson && isFullLessonTest && isExcellentResult(correctCount, activeQuestions.length)) {
+      studyProgressService.markLessonMastered(currentLesson.id);
+      setIsLessonMastered(true);
     }
   };
 
@@ -672,7 +679,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
                 <span className={`inline-block px-3 py-1 rounded-md text-xs font-semibold border ${gradeInfo.badge}`}>
                   Резултат: {gradeInfo.grade}
                 </span>
-                {currentLesson && (
+                {currentLesson && !isPractice && (
                   <button
                     type="button"
                     onClick={handleToggleLessonMastered}
@@ -807,6 +814,8 @@ export const QuizView: React.FC<QuizViewProps> = ({
                   return (
                     <button
                       key={optIdx}
+                      type="button"
+                      aria-pressed={isThisSelected}
                       disabled={isSubmitted}
                       onClick={() => handleSelectOption(q.id, optIdx)}
                       className={`flex items-center gap-3 p-3 rounded-lg border text-left text-xs sm:text-sm transition-all ${optionStyles}`}

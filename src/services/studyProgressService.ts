@@ -324,7 +324,7 @@ export function evaluateUserAchievements(
     {
       id: 'curriculum-master',
       title: 'Господар на Конспектите',
-      description: 'Усвои поне 50 теми от учебната програма (5.–12. клас).',
+      description: 'Усвои поне 50 теми от учебната програма (8.–12. клас).',
       category: 'curriculum',
       iconName: 'trophy',
       xpReward: 600,
@@ -510,15 +510,16 @@ export function computeUserXpAndLevel(
   };
 }
 
+// Нов ученик започва от нула — само реално свършеното се брои за напредък
 const DEFAULT_PROGRESS: UserStudyProgress = {
   targetExam: 'dzi_bel',
   dailyGoalMinutes: 45,
   targetGrade: 6.0,
-  masteredLessonIds: ['bel-botev-poeziya', 'history-april-uprising'],
-  masteredAuthorIds: ['botev', 'vazov', 'aleko'],
-  grammarQuestionsSolved: 5,
-  grammarBestStreak: 4,
-  completedWeeklyDays: ['mon', 'tue'],
+  masteredLessonIds: [],
+  masteredAuthorIds: [],
+  grammarQuestionsSolved: 0,
+  grammarBestStreak: 0,
+  completedWeeklyDays: [],
   activeDaysHistory: [getTodayDateKey()],
   currentDailyStreak: 1,
   longestDailyStreak: 1,
@@ -598,7 +599,8 @@ export const studyProgressService = {
           ? parsed.completedWeeklyDays
           : DEFAULT_PROGRESS.completedWeeklyDays,
         activeDaysHistory: streakStats.activeDaysHistory,
-        currentDailyStreak: Math.max(streakStats.currentDailyStreak, Number(parsed.currentDailyStreak) || 1),
+        // Поредицата се смята от реалните дни: след пропуснат ден започва отначало
+        currentDailyStreak: streakStats.currentDailyStreak,
         longestDailyStreak: Math.max(streakStats.longestDailyStreak, Number(parsed.longestDailyStreak) || 1),
         bonusXp: Number(parsed.bonusXp) || 0
       };
@@ -622,7 +624,7 @@ export const studyProgressService = {
         ...progress,
         masteredLessonIds: normalizeMasteredIds(progress.masteredLessonIds),
         activeDaysHistory: streakStats.activeDaysHistory,
-        currentDailyStreak: Math.max(streakStats.currentDailyStreak, Number(progress.currentDailyStreak) || 1),
+        currentDailyStreak: streakStats.currentDailyStreak,
         longestDailyStreak: Math.max(streakStats.longestDailyStreak, Number(progress.longestDailyStreak) || 1),
         bonusXp: Number(progress.bonusXp) || 0
       };

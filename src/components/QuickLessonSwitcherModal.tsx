@@ -94,7 +94,7 @@ export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> =
             </div>
             <div>
               <h3 id="quick-lesson-switcher-title" className="text-base font-bold text-slate-900">Бърза смяна на урок</h3>
-              <p className="text-xs text-slate-500">Пълен учебен каталог (5.–12. клас): ДЗИ 12, ДИППК и общообразователна подготовка ({totalCount} теми)</p>
+              <p className="text-xs text-slate-500">Пълен учебен каталог (8.–12. клас): ДЗИ 12, ДИППК и общообразователна подготовка ({totalCount} теми)</p>
             </div>
           </div>
 
@@ -112,7 +112,7 @@ export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> =
         <div className="p-4 border-b border-slate-200 bg-slate-50/50 space-y-3">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
+            <input aria-label="Търсене на урок"
               type="text"
               autoFocus
               value={searchQuery}

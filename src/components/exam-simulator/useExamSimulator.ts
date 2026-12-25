@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { MON_OFFICIAL_EXAMS, nextExamSession } from '../../services/studyProgressService';
 import type { QuizQuestion, LessonData } from '../../types';
 import type { FullExamData } from '../../data/examModulesData';
 import { evaluateEssayWithGemini, type EssayEvaluationResult } from '../../services/geminiService';
@@ -152,40 +153,21 @@ export function useExamSimulator({
     setPendingDraft(readExamDraft(currentLesson.id));
   }, [currentLesson.id]);
 
-  // Dynamic Exam Countdown: Always calculates upcoming May (ДЗИ 12. кл.) and June (НВО 7. и 10. кл.)
+  // Дни до изпитите: същият график на МОН, който ползва „Моят план“
   const examCountdowns = useMemo(() => {
     const now = new Date();
-    const currentYear = now.getFullYear();
-
-    // DZI 12th grade is usually May 21
-    let dziYear = currentYear;
-    let dziDate = new Date(`${dziYear}-05-21T08:00:00`);
-    if (now.getTime() > dziDate.getTime()) {
-      dziYear += 1;
-      dziDate = new Date(`${dziYear}-05-21T08:00:00`);
-    }
-
-    // NVO 10th grade is usually June 10
-    let nvo10Year = currentYear;
-    let nvo10Date = new Date(`${nvo10Year}-06-10T09:00:00`);
-    if (now.getTime() > nvo10Date.getTime()) {
-      nvo10Year += 1;
-      nvo10Date = new Date(`${nvo10Year}-06-10T09:00:00`);
-    }
-
-    // NVO 7th grade is usually June 17
-    let nvo7Year = currentYear;
-    let nvo7Date = new Date(`${nvo7Year}-06-17T09:00:00`);
-    if (now.getTime() > nvo7Date.getTime()) {
-      nvo7Year += 1;
-      nvo7Date = new Date(`${nvo7Year}-06-17T09:00:00`);
-    }
-
-    const diffDzi = Math.max(1, Math.ceil((dziDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
-    const diffNvo10 = Math.max(1, Math.ceil((nvo10Date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
-    const diffNvo7 = Math.max(1, Math.ceil((nvo7Date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
-
-    return { diffDzi, diffNvo10, diffNvo7, dziYear, nvo10Year, nvo7Year };
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const countdown = (id: string) => {
+      const exam = MON_OFFICIAL_EXAMS.find((e) => e.id === id) ?? MON_OFFICIAL_EXAMS[0];
+      const next = nextExamSession(exam, now);
+      const d = next.date;
+      const dateText = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()} г.`;
+      return {
+        days: Math.round((d.getTime() - today) / 86_400_000),
+        dateText: next.official ? dateText : `около ${dateText}`
+      };
+    };
+    return { dzi: countdown('dzi_bel'), nvo10: countdown('nvo_10') };
   }, []);
 
   const handleSelectExamPreset = (preset: string) => {

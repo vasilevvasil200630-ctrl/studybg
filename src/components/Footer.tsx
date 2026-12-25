@@ -74,7 +74,7 @@ export const Footer: React.FC<FooterProps> = ({
           <div className="space-y-4">
             <BrandLogo />
             <p className="text-xs text-slate-600 leading-relaxed">
-              Безплатна учебна платформа по програмите на МОН за 5.–12. клас: уроци, тестове и подготовка за гимназиален етап (8.–12. клас), ДЗИ и ДИППК.
+              Безплатна учебна платформа по програмите на МОН за 8.–12. клас: уроци, тестове и подготовка за гимназиален етап (8.–12. клас), ДЗИ и ДИППК.
             </p>
             
             {/* Quick Actions */}
@@ -297,7 +297,7 @@ export const Footer: React.FC<FooterProps> = ({
                   className="hover:text-blue-700 transition-colors flex items-center gap-2"
                 >
                   <BookOpen className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Пълен учебен каталог (5.–12. клас)</span>
+                  <span>Пълен учебен каталог (8.–12. клас)</span>
                 </button>
               </li>
             </ul>
@@ -424,7 +424,7 @@ export const Footer: React.FC<FooterProps> = ({
         <div className="pt-4 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-600">
           <div className="flex items-center gap-2 text-slate-700 font-medium">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Съобразено с държавните образователни изисквания на МОН (5.–12. клас)</span>
+            <span>Съобразено с държавните образователни изисквания на МОН (8.–12. клас)</span>
           </div>
           <div className="flex items-center gap-3 text-slate-500 text-[11px]">
             <span className="inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 font-medium">

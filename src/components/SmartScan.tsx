@@ -424,7 +424,7 @@ export const SmartScan: React.FC<SmartScanProps> = ({ onScanComplete, onClose, s
                 {ocrReviewText.trim().split(/\s+/).length} думи • {ocrReviewText.length} знака
               </span>
             </div>
-            <textarea
+            <textarea aria-label="Разпознат текст за проверка"
               value={ocrReviewText}
               onChange={(e) => setOcrReviewText(e.target.value)}
               rows={8}
@@ -593,7 +593,7 @@ export const SmartScan: React.FC<SmartScanProps> = ({ onScanComplete, onClose, s
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Заглавие на темата / урока
               </label>
-              <input
+              <input aria-label="Заглавие на темата / урока"
                 type="text"
                 value={customTitle}
                 onChange={(e) => setCustomTitle(e.target.value)}
@@ -606,7 +606,7 @@ export const SmartScan: React.FC<SmartScanProps> = ({ onScanComplete, onClose, s
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Учебен предмет
               </label>
-              <select
+              <select aria-label="Учебен предмет"
                 value={customSubject}
                 onChange={(e) => setCustomSubject(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
@@ -642,7 +642,7 @@ export const SmartScan: React.FC<SmartScanProps> = ({ onScanComplete, onClose, s
               </div>
             </div>
 
-            <textarea
+            <textarea aria-label="Текст на записките"
               value={customText}
               onChange={(e) => setCustomText(e.target.value)}
               placeholder="Поставете или напишете записките си тук (основни понятия, дефиниции, дати, формули или план на урока)..."
@@ -822,7 +822,7 @@ export const SmartScan: React.FC<SmartScanProps> = ({ onScanComplete, onClose, s
               Вашият Google Gemini API ключ
             </label>
             <div className="relative">
-              <input
+              <input aria-label="Google Gemini API ключ"
                 type={showApiKey ? 'text' : 'password'}
                 value={apiKeyInput}
                 onChange={(e) => setApiKeyInput(e.target.value)}

@@ -7,6 +7,7 @@ import { examHistoryService } from './examHistoryService';
 import { errorBankService } from './errorBankService';
 import { getCachedGoogleProfile } from './authService';
 import { LITERATURE_CANON } from '../data/literatureDatabase';
+import { pointsToGrade } from '../lib/monGradeScale';
 import type { WeeklyDigestData } from './mailingService';
 import type { LessonData } from '../types';
 
@@ -249,8 +250,10 @@ export interface PortalChildData {
   email: string;
   studentCode: string;
   grade: number;
-  monReadiness: number;
-  estimatedGrade: string;
+  /** Среден резултат от изпитните симулации; null, докато няма решена симулация */
+  averageExamPercent: number | null;
+  /** Оценка по скалата на МОН за този среден резултат; null без шестобално оценен опит */
+  estimatedGrade: string | null;
   totalTestsDone: number;
   math: {
     averagePercent: number | null;
@@ -264,13 +267,15 @@ export interface PortalChildData {
     topic: string;
     subject: 'MATH' | 'BEL';
     count: number;
-    avgPct: number;
+    /** Реален показател: брой грешки, резултат от симулация, брой верни задачи */
+    valueLabel: string;
   }>;
   strengths: Array<{
     topic: string;
     subject: 'MATH' | 'BEL';
     count: number;
-    avgPct: number;
+    /** Реален показател: брой грешки, резултат от симулация, брой верни задачи */
+    valueLabel: string;
   }>;
   recentAttempts: Array<{
     id: string;
@@ -292,28 +297,29 @@ export interface PortalChildData {
       subject: 'bel' | 'math';
       badgeName: string;
       badgeIcon: string;
-      masteredAt: string;
     }>;
     needsReview: Array<{
       topicId: string;
       title: string;
       subject: 'bel' | 'math';
-      quizScore: number;
-      accuracyPct: number;
-      progressPercent: number;
       reason: string;
     }>;
   };
 }
 
-function formatGradeFromPercent(pct: number): string {
-  if (pct >= 90) return 'Отличен (5.80 – 6.00)';
-  if (pct >= 80) return 'Отличен (5.50 – 5.75)';
-  if (pct >= 68) return 'Мн. добър (4.75 – 5.40)';
-  if (pct >= 50) return 'Добър (3.75 – 4.49)';
-  if (pct >= 30) return 'Среден (3.00 – 3.49)';
-  return 'Под прага за ДЗИ (нужен преговор)';
+/** БЕЛ или друг предмет: решава предметът на урока, а темата — само ако предметът липсва */
+function isBelItem(subject: string | undefined | null, topic: string): boolean {
+  const s = (subject ?? '').trim();
+  if (s) return /^бел|български|литератур|правопис|пунктуац/i.test(s);
+  return classifySubject(s, topic) === 'БЕЛ';
 }
+
+const averagePoints = (attempts: { totalPoints: number }[]): number | null =>
+  attempts.length > 0
+    ? Math.min(100, Math.round(attempts.reduce((sum, a) => sum + a.totalPoints, 0) / attempts.length))
+    : null;
+
+const mistakesLabel = (n: number) => (n === 1 ? '1 грешка' : `${n} грешки`);
 
 export const parentPortalService = {
   getState(): ParentPortalStoredState {
@@ -412,136 +418,95 @@ export const parentPortalService = {
     const studentEmail =
       (googleProfile && !googleProfile.isAnonymous && googleProfile.email) || '';
 
-    const belAttempts = attempts.filter(
-      (a) => classifySubject(a.subject, a.lessonTitle) === 'БЕЛ'
-    );
-    const mathAttempts = attempts.filter(
-      (a) => classifySubject(a.subject, a.lessonTitle) === 'Математика'
-    );
+    const belAttempts = attempts.filter((a) => isBelItem(a.subject, a.lessonTitle));
+    const otherAttempts = attempts.filter((a) => !isBelItem(a.subject, a.lessonTitle));
 
-    const belAvgFromExams =
-      belAttempts.length > 0
-        ? Math.round(
-            belAttempts.reduce((sum, a) => sum + a.totalPoints, 0) / belAttempts.length
-          )
-        : null;
+    // Всички проценти идват само от решени симулации — без тях няма прогноза
+    const averageExamPercent = averagePoints(attempts);
+    const gradedAverage = averagePoints(attempts.filter((a) => a.gradeNumeric !== null));
+    const grade = gradedAverage === null ? null : pointsToGrade(gradedAverage);
 
-    const mathAvgFromExams =
-      mathAttempts.length > 0
-        ? Math.round(
-            mathAttempts.reduce((sum, a) => sum + a.totalPoints, 0) / mathAttempts.length
-          )
-        : null;
-
-    // Изчисляване на индекс на готовност по стандартите на МОН (ДЗИ)
-    const totalAuthors = LITERATURE_CANON.length;
-    const authorsPct = Math.min(
-      100,
-      Math.round((progress.masteredAuthorIds.length / Math.max(1, totalAuthors)) * 100)
-    );
-    const totalLessons = Math.max(lessons.length, 39);
-    const lessonsPct = Math.min(
-      100,
-      Math.round((progress.masteredLessonIds.length / totalLessons) * 100)
-    );
-    const grammarPct = Math.min(100, Math.round((progress.grammarQuestionsSolved / 40) * 100));
-    const errorCleanPct =
-      allErrors.length === 0
-        ? 100
-        : Math.round(((allErrors.length - unresolvedErrors.length) / allErrors.length) * 100);
-
-    const baseReadiness = Math.round(
-      authorsPct * 0.35 + lessonsPct * 0.25 + grammarPct * 0.25 + errorCleanPct * 0.15
-    );
-    const examAvg =
-      attempts.length > 0
-        ? Math.round(attempts.reduce((s, a) => s + a.totalPoints, 0) / attempts.length)
-        : null;
-
-    const monReadiness =
-      examAvg !== null
-        ? Math.min(100, Math.round(baseReadiness * 0.5 + examAvg * 0.5))
-        : Math.max(18, baseReadiness);
-
-    const belAveragePercent = belAvgFromExams ?? Math.min(100, Math.round((authorsPct + grammarPct) / 2));
-    const mathAveragePercent = mathAvgFromExams ?? (mathAttempts.length > 0 ? mathAvgFromExams : Math.min(100, Math.max(55, lessonsPct + 45)));
-
-    // Проблемни зони от Банката с грешки и тестове с < 65%
-    const rawWeakItems: { subject: Subject; text: string }[] = [];
+    // Проблемни зони: активните грешки, групирани по дял (БЕЛ, математика) или по предмет и урок
+    const languageAndMath: { subject: Subject; text: string }[] = [];
+    const otherErrors = new Map<string, number>();
     for (const err of unresolvedErrors) {
-      rawWeakItems.push({
-        subject: classifySubject(err.subject, err.lessonTitle),
-        text: `${err.lessonTitle}: ${err.questionOrRequirement}`
-      });
+      const text = `${err.lessonTitle}: ${err.questionOrRequirement}`;
+      if (isBelItem(err.subject, err.lessonTitle)) languageAndMath.push({ subject: 'БЕЛ', text });
+      else if ((err.subject ?? '').toLowerCase().startsWith('мат')) languageAndMath.push({ subject: 'Математика', text });
+      else {
+        const key = err.subject ? `${err.subject} — ${err.lessonTitle}` : err.lessonTitle;
+        otherErrors.set(key, (otherErrors.get(key) ?? 0) + 1);
+      }
     }
+    const weakAreas: PortalChildData['weakAreas'] = [
+      ...bucketByCategory(languageAndMath).map((w) => ({
+        topic: `${w.subject} — ${w.category}`,
+        subject: w.subject === 'Математика' ? ('MATH' as const) : ('BEL' as const),
+        count: w.occurrences,
+        valueLabel: mistakesLabel(w.occurrences)
+      })),
+      ...[...otherErrors].map(([topic, count]) => ({
+        topic,
+        subject: 'MATH' as const,
+        count,
+        valueLabel: mistakesLabel(count)
+      }))
+    ]
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
     for (const att of attempts) {
+      if (weakAreas.length >= 5) break;
       if (att.totalPoints < 65) {
-        rawWeakItems.push({
-          subject: classifySubject(att.subject, att.lessonTitle),
-          text: att.lessonTitle
+        weakAreas.push({
+          topic: att.lessonTitle,
+          subject: isBelItem(att.subject, att.lessonTitle) ? 'BEL' : 'MATH',
+          count: 1,
+          valueLabel: `${Math.round(att.totalPoints)}% на симулация`
         });
       }
     }
 
-    const bucketedWeak = bucketByCategory(rawWeakItems);
-    const weakAreas: PortalChildData['weakAreas'] = bucketedWeak.slice(0, 5).map((w) => ({
-      topic: `${w.category} — ${w.description}`,
-      subject: w.subject === 'Математика' ? 'MATH' : 'BEL',
-      count: w.occurrences,
-      avgPct: Math.max(35, 64 - w.occurrences * 4)
-    }));
-
-    // Силни страни от овладени автори, уроци и изпити с >= 80%
+    // Силни страни: симулации с >= 80%, отметнати автори, решени задачи
     const strengths: PortalChildData['strengths'] = [];
     for (const att of attempts) {
       if (att.totalPoints >= 80 && strengths.length < 4) {
-        const subj = classifySubject(att.subject, att.lessonTitle);
         strengths.push({
           topic: att.lessonTitle,
-          subject: subj === 'Математика' ? 'MATH' : 'BEL',
+          subject: isBelItem(att.subject, att.lessonTitle) ? 'BEL' : 'MATH',
           count: 1,
-          avgPct: Math.min(100, Math.round(att.totalPoints))
+          valueLabel: `${Math.min(100, Math.round(att.totalPoints))}% на симулация`
         });
       }
     }
-    if (progress.masteredAuthorIds.length > 0 && strengths.length < 4) {
-      const masteredNames = LITERATURE_CANON.filter((a) =>
-        progress.masteredAuthorIds.includes(a.id)
-      )
-        .slice(0, 3)
-        .map((a) => a.name);
-      for (const name of masteredNames) {
-        if (strengths.length >= 4) break;
-        strengths.push({
-          topic: `Литературен канон за ДЗИ: ${name}`,
-          subject: 'BEL',
-          count: 1,
-          avgPct: 95
-        });
-      }
+    const masteredAuthors = LITERATURE_CANON.filter((a) => progress.masteredAuthorIds.includes(a.id));
+    for (const author of masteredAuthors.slice(0, 3)) {
+      if (strengths.length >= 4) break;
+      strengths.push({
+        topic: `Литературен канон за ДЗИ: ${author.name}`,
+        subject: 'BEL',
+        count: 1,
+        valueLabel: 'отбелязан като научен'
+      });
     }
     if (progress.grammarQuestionsSolved >= 5 && strengths.length < 4) {
       strengths.push({
-        topic: `Модул 1 БЕЛ: Книжовна норма и членуване (${progress.grammarQuestionsSolved} решени)`,
+        topic: 'Модул 1 БЕЛ: езикови задачи',
         subject: 'BEL',
         count: progress.grammarQuestionsSolved,
-        avgPct: Math.min(98, 78 + progress.grammarBestStreak * 2)
+        valueLabel: `${progress.grammarQuestionsSolved} верни`
       });
     }
 
-    const recentAttempts: PortalChildData['recentAttempts'] = attempts.slice(0, 10).map((a) => {
-      const subj = classifySubject(a.subject, a.lessonTitle);
-      return {
-        id: a.id,
-        subject: subj === 'Математика' ? 'MATH' : 'BEL',
-        topic: a.lessonTitle,
-        score: Math.round(a.totalPoints),
-        maxScore: 100,
-        scorePercent: Math.min(100, Math.round(a.totalPoints)),
-        timeSpentSec: a.timeSpentSeconds || a.durationMinutes * 60,
-        completedAt: a.timestamp
-      };
-    });
+    const recentAttempts: PortalChildData['recentAttempts'] = attempts.slice(0, 10).map((a) => ({
+      id: a.id,
+      subject: isBelItem(a.subject, a.lessonTitle) ? 'BEL' : 'MATH',
+      topic: a.lessonTitle,
+      score: Math.round(a.totalPoints),
+      maxScore: 100,
+      scorePercent: Math.min(100, Math.round(a.totalPoints)),
+      timeSpentSec: a.timeSpentSeconds || a.durationMinutes * 60,
+      completedAt: a.timestamp
+    }));
 
     // Recently mastered topics (автори от канона + уроци)
     const recentlyMastered: PortalChildData['topicMastery']['recentlyMastered'] = [];
@@ -550,14 +515,12 @@ export const parentPortalService = {
     for (const lessonId of progress.masteredLessonIds.slice(-4).reverse()) {
       const l = lessonMap.get(lessonId);
       const title = l ? l.title : lessonId;
-      const subj = classifySubject(l?.subject, title);
       recentlyMastered.push({
         topicId: lessonId,
         title,
-        subject: subj === 'Математика' ? 'math' : 'bel',
+        subject: isBelItem(l?.subject, title) ? 'bel' : 'math',
         badgeName: 'Усвоен конспект МОН',
-        badgeIcon: '🎓',
-        masteredAt: new Date().toISOString()
+        badgeIcon: '🎓'
       });
     }
 
@@ -570,26 +533,19 @@ export const parentPortalService = {
           title: `${author.name} (${author.works.map((w) => w.title).join(', ')})`,
           subject: 'bel',
           badgeName: 'Канон ДЗИ 12. клас',
-          badgeIcon: '📚',
-          masteredAt: new Date().toISOString()
+          badgeIcon: '📚'
         });
       }
     }
 
     const needsReview: PortalChildData['topicMastery']['needsReview'] = unresolvedErrors
       .slice(0, 4)
-      .map((err, idx) => {
-        const subj = classifySubject(err.subject, err.lessonTitle);
-        return {
-          topicId: err.id || `err-${idx}`,
-          title: err.lessonTitle,
-          subject: subj === 'Математика' ? 'math' : 'bel',
-          quizScore: 48,
-          accuracyPct: 48,
-          progressPercent: 48,
-          reason: `Допусната грешка: ${err.questionOrRequirement.slice(0, 75)}${err.questionOrRequirement.length > 75 ? '…' : ''}`
-        };
-      });
+      .map((err, idx) => ({
+        topicId: err.id || `err-${idx}`,
+        title: err.lessonTitle,
+        subject: isBelItem(err.subject, err.lessonTitle) ? 'bel' : 'math',
+        reason: `Допусната грешка: ${err.questionOrRequirement.slice(0, 75)}${err.questionOrRequirement.length > 75 ? '…' : ''}`
+      }));
 
     const totalCanonAndCoreTopics = LITERATURE_CANON.length + 24; // 39 ключови ядра за ДЗИ
     const masteredCombinedCount = Math.min(
@@ -607,17 +563,11 @@ export const parentPortalService = {
       email: studentEmail,
       studentCode: state.studentCode,
       grade: 12,
-      monReadiness,
-      estimatedGrade: formatGradeFromPercent(monReadiness),
-      totalTestsDone: attempts.length + (progress.grammarQuestionsSolved > 0 ? 1 : 0),
-      bel: {
-        averagePercent: belAveragePercent,
-        testsDone: belAttempts.length + (progress.grammarQuestionsSolved > 0 ? 1 : 0)
-      },
-      math: {
-        averagePercent: mathAveragePercent,
-        testsDone: mathAttempts.length
-      },
+      averageExamPercent,
+      estimatedGrade: grade ? `${grade.label} (${grade.numeric.toFixed(2).replace('.', ',')})` : null,
+      totalTestsDone: attempts.length,
+      bel: { averagePercent: averagePoints(belAttempts), testsDone: belAttempts.length },
+      math: { averagePercent: averagePoints(otherAttempts), testsDone: otherAttempts.length },
       weakAreas,
       strengths,
       recentAttempts,
@@ -637,12 +587,7 @@ export const parentPortalService = {
   buildStudentWeeklyDigestData(lessons: LessonData[] = []): WeeklyDigestData {
     const progress = studyProgressService.getProgress();
     const childData = this.computeChildPortalData(lessons);
-    const allErrors = errorBankService.getAllErrors();
-    const resolvedErrors = allErrors.filter((e) => e.resolved);
-
-    const activeDaysCount = Math.max(progress.completedWeeklyDays.length, 3);
-    const studyMinutes = activeDaysCount * progress.dailyGoalMinutes;
-    const studyHours = Math.max(0.5, Math.round((studyMinutes / 60) * 10) / 10);
+    const resolvedErrors = errorBankService.getAllErrors().filter((e) => e.resolved);
 
     const now = new Date();
     const startOfSchoolYear = new Date(
@@ -655,20 +600,17 @@ export const parentPortalService = {
     );
     const weekNumber = Math.min(36, Math.max(1, rawWeek));
 
-    const weakAreasResolved: string[] = [];
-    for (const r of resolvedErrors.slice(0, 2)) {
-      weakAreasResolved.push(`${r.lessonTitle} (${r.subject})`);
-    }
-    if (weakAreasResolved.length === 0) {
-      if (childData.monReadiness >= 75) {
-        weakAreasResolved.push(
-          'Пунктуация в сложни съставни изречения (ДЗИ БЕЛ)',
-          'Анализ на междутекстови връзки за Задача 41 (ДЗИ БЕЛ)'
-        );
-      } else {
-        weakAreasResolved.push('Членуване на подлог и сказуемно определение (ДЗИ БЕЛ)');
-      }
-    }
+    // Само реално записаната активност през последните 7 дни
+    const weekAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+    const activeDays = (progress.activeDaysHistory ?? []).filter(
+      (d) => new Date(`${d}T23:59:59`).getTime() > weekAgo
+    ).length;
+    const weekAttempts = examHistoryService
+      .getAllAttempts()
+      .filter((a) => new Date(a.timestamp).getTime() >= weekAgo);
+    const avgScorePercent = averagePoints(weekAttempts);
+
+    const weakAreasResolved = resolvedErrors.slice(0, 2).map((r) => `${r.lessonTitle} (${r.subject})`);
 
     const weakAreasToFocus =
       childData.weakAreas.length > 0
@@ -676,17 +618,19 @@ export const parentPortalService = {
         : childData.topicMastery.needsReview.slice(0, 3).map((n) => `${n.title}: ${n.reason}`);
 
     const adviceForParent =
-      childData.monReadiness >= 80
-        ? 'Ученикът показва отлична дисциплина и стабилни знания по конспекта за ДЗИ (Матура) на МОН. Препоръчваме да го похвалите за постоянството и да го насърчите да направи 1 пълна 100-точкова симулация на матурата през уикенда.'
-        : 'През изминалата седмица има възможност за засилване на темпото по част от изпитните модули за ДЗИ. Препоръчваме да прегледате заедно въпросите в секция „Банка с грешки“ и да отделите 20 минути за преговор с Leitner флаш картите.';
+      avgScorePercent === null
+        ? 'През последните 7 дни няма решена изпитна симулация, затова още не можем да преценим нивото. Насърчете ученика да реши един вариант за ДЗИ или ДИППК — след него отчетът ще покаже реален резултат.'
+        : avgScorePercent >= 80
+        ? 'Резултатите от симулациите за ДЗИ тази седмица са високи. Похвалете ученика за постоянството и го насърчете да реши още един пълен вариант през уикенда.'
+        : 'Има какво да се затвърди по изпитните модули за ДЗИ. Прегледайте заедно въпросите в секция „Банка с грешки“ и отделете 20 минути за преговор с флаш картите.';
 
     return {
       studentName: childData.name,
       weekNumber,
-      studyHours,
-      testsCompleted: Math.max(childData.totalTestsDone, 1),
-      avgScorePercent: childData.monReadiness,
-      streakDays: Math.max(progress.currentDailyStreak ?? 1, progress.completedWeeklyDays.length, 1),
+      activeDays,
+      testsCompleted: weekAttempts.length,
+      avgScorePercent,
+      streakDays: progress.currentDailyStreak ?? 1,
       weakAreasResolved,
       weakAreasToFocus,
       adviceForParent

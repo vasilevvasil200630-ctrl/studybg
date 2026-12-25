@@ -252,7 +252,7 @@ export const HomeTrainerSection: React.FC<HomeTrainerSectionProps> = ({ lessons,
                             <span className="truncate pr-2">{activeUni.primaryLabel}</span>
                             <span className="tabular-nums text-emerald-700">{uniGradePrimary.toFixed(2)}</span>
                           </div>
-                          <input
+                          <input aria-label={activeUni.primaryLabel}
                             type="range"
                             min={3.0}
                             max={6.0}
@@ -268,7 +268,7 @@ export const HomeTrainerSection: React.FC<HomeTrainerSectionProps> = ({ lessons,
                             <span className="truncate pr-2">{activeUni.secondaryLabel}</span>
                             <span className="tabular-nums text-emerald-700">{uniGradeSecondary.toFixed(2)}</span>
                           </div>
-                          <input
+                          <input aria-label={activeUni.secondaryLabel}
                             type="range"
                             min={3.0}
                             max={6.0}
@@ -284,7 +284,7 @@ export const HomeTrainerSection: React.FC<HomeTrainerSectionProps> = ({ lessons,
                             <span className="truncate pr-2">{activeUni.dip1Label}</span>
                             <span className="tabular-nums text-blue-700">{uniGradeDiploma1.toFixed(2)}</span>
                           </div>
-                          <input
+                          <input aria-label={activeUni.dip1Label}
                             type="range"
                             min={3.0}
                             max={6.0}
@@ -300,7 +300,7 @@ export const HomeTrainerSection: React.FC<HomeTrainerSectionProps> = ({ lessons,
                             <span className="truncate pr-2">{activeUni.dip2Label}</span>
                             <span className="tabular-nums text-blue-700">{uniGradeDiploma2.toFixed(2)}</span>
                           </div>
-                          <input
+                          <input aria-label={activeUni.dip2Label}
                             type="range"
                             min={3.0}
                             max={6.0}

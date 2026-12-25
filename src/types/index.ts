@@ -12,6 +12,8 @@ export interface QuizQuestion {
   options: string[];
   correctIndex: number;
   explanation: string;
+  /** Урокът, от който идва въпросът в сборен тест */
+  sourceLessonId?: string;
 }
 
 export interface ChatMessage {

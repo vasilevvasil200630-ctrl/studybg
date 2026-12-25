@@ -143,7 +143,7 @@ describe('Parent Weekly Digest & Parent Portal Service (ported from MaturaPlus f
     const digest: WeeklyDigestData = {
       studentName: 'Иван Петров',
       weekNumber: 8,
-      studyHours: 5.5,
+      activeDays: 5,
       testsCompleted: 4,
       avgScorePercent: 86,
       streakDays: 6,
@@ -154,7 +154,7 @@ describe('Parent Weekly Digest & Parent Portal Service (ported from MaturaPlus f
 
     const html = buildWeeklyDigestHtml(digest);
     expect(html).toContain('Седмица 8: Отчет за Иван Петров');
-    expect(html).toContain('5.5 ч.');
+    expect(html).toContain('5 от 7');
     expect(html).toContain('86%');
     expect(html).toContain('6 дни');
     expect(html).toContain('Пунктуация в сложни съставни изречения (ДЗИ БЕЛ)');
@@ -191,8 +191,7 @@ describe('Parent Weekly Digest & Parent Portal Service (ported from MaturaPlus f
 
     const portalData = parentPortalService.computeChildPortalData([]);
     expect(portalData.studentCode).toMatch(/^MP-[A-Z0-9]{6}$/);
-    expect(portalData.monReadiness).toBeGreaterThanOrEqual(0);
-    expect(portalData.monReadiness).toBeLessThanOrEqual(100);
+    expect(portalData.averageExamPercent).toBeNull();
 
     const digestData = parentPortalService.buildStudentWeeklyDigestData([]);
     expect(digestData.studentName).toBeTruthy();

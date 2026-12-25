@@ -180,7 +180,7 @@ export const ScienceChemistryTab: React.FC = () => {
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Титрувана киселина:</label>
-                <select
+                <select aria-label="Титрувана киселина"
                   value={acidType}
                   onChange={(e) => setAcidType(e.target.value as typeof acidType)}
                   className="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 font-bold text-slate-900"
@@ -192,7 +192,7 @@ export const ScienceChemistryTab: React.FC = () => {
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Титрант (Основа в бюретата):</label>
-                <select
+                <select aria-label="Титрант (Основа в бюретата)"
                   value={baseType}
                   onChange={(e) => setBaseType(e.target.value as typeof baseType)}
                   className="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 font-bold text-slate-900"
@@ -207,7 +207,7 @@ export const ScienceChemistryTab: React.FC = () => {
             <div className="grid grid-cols-3 gap-2.5 text-xs">
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                 <span className="block text-[10px] text-slate-500">c₁ киселина (mol/L)</span>
-                <input
+                <input aria-label="c₁ киселина (mol/L)"
                   type="number"
                   min={0.01}
                   max={2}
@@ -219,7 +219,7 @@ export const ScienceChemistryTab: React.FC = () => {
               </div>
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                 <span className="block text-[10px] text-slate-500">V₁ проба (mL)</span>
-                <input
+                <input aria-label="V₁ проба (mL)"
                   type="number"
                   min={5}
                   max={250}
@@ -231,7 +231,7 @@ export const ScienceChemistryTab: React.FC = () => {
               </div>
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                 <span className="block text-[10px] text-slate-500">c₂ титрант (mol/L)</span>
-                <input
+                <input aria-label="c₂ титрант (mol/L)"
                   type="number"
                   min={0.01}
                   max={2}

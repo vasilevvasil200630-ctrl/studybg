@@ -492,7 +492,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
                   </p>
                 </div>
                 <div className="mt-4 pt-3 border-t border-blue-100 flex items-center justify-between text-xs font-semibold text-brand-sapphire">
-                  <span>Официална подготовка по МОН (5.–12. клас)</span>
+                  <span>Официална подготовка по МОН (8.–12. клас)</span>
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </div>
               </button>

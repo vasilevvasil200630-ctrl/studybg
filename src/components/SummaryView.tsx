@@ -835,7 +835,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
               }}
               className="flex items-center gap-2"
             >
-              <input
+              <input aria-label="Въпрос към AI ментора"
                 type="text"
                 value={mentorQuestion}
                 onChange={(e) => setMentorQuestion(e.target.value)}
@@ -888,7 +888,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
               </div>
             </div>
 
-            <textarea
+            <textarea aria-label="Твоите бележки по урока"
               value={personalNote}
               onChange={(e) => handleNoteChange(e.target.value)}
               rows={4}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useTransition, lazy, Suspense } from 'react';
+import { loadStudentProfile } from './lib/studentProfile';
 import { Navbar, type AppNavTab } from './components/Navbar';
 import { CultureHero, type CultureSubTab } from './components/CultureHero';
 import { Footer } from './components/Footer';
@@ -115,6 +116,27 @@ const ViewLoadingSkeleton = () => (
   </div>
 );
 
+/** Начален урок за теста и картите: от класа в профила, иначе от 12. клас (не от 7.) */
+function defaultLesson(): LessonData {
+  const grade = loadStudentProfile()?.grade ?? 12;
+  const forGrade = (g: number) => CURRICULUM_LESSONS.find((l) => l.grade.startsWith(`${g}.`));
+  return forGrade(grade) ?? forGrade(12) ?? CURRICULUM_LESSONS[0];
+}
+
+/** Урокът на въпроса: вариантът по темата включва и въпроси от сродни уроци */
+function findQuestionLesson(q: QuizQuestion, current: LessonData, all: LessonData[]): LessonData {
+  const has = (l: LessonData) => l.quiz.some((x) => x.question === q.question);
+  return has(current) ? current : all.find(has) ?? current;
+}
+
+function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path).slice(0, 80);
+  } catch {
+    return path.slice(0, 80);
+  }
+}
+
 export function App() {
   // Non-blocking transition state for smooth INP (Interaction to Next Paint)
   const [isPendingTab, startTabTransition] = useTransition();
@@ -134,7 +156,7 @@ export function App() {
     () =>
       (initialRoute?.portal === 'study' && initialRoute.lessonId
         ? CURRICULUM_LESSONS.find((l) => l.id === initialRoute.lessonId)
-        : undefined) ?? CURRICULUM_LESSONS[0]
+        : undefined) ?? defaultLesson()
   );
   const totalLessonsDisplayCount = Math.max(lessons.length, TOTAL_CURRICULUM_LESSONS_COUNT);
 
@@ -150,6 +172,19 @@ export function App() {
   const [isQuickLessonModalOpen, setIsQuickLessonModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(() => hasOAuthCallbackErrorInUrl());
   const [practiceQuestions, setPracticeQuestions] = useState<QuizQuestion[] | null>(null);
+  const [practiceRun, setPracticeRun] = useState(0);
+
+  const pendingLessonIdRef = useRef<string | null>(null);
+  const [isOpeningLesson, setIsOpeningLesson] = useState(
+    () => initialRoute?.portal === 'study' && !!initialRoute.lessonId && !CURRICULUM_LESSONS.some((l) => l.id === initialRoute.lessonId)
+  );
+  // Съобщение, когато адресът не води до страница или урок
+  const [routeNotice, setRouteNotice] = useState<string | null>(null);
+  // Избере ли ученикът друго, докато урокът се зарежда, не го връщаме насила
+  const cancelPendingLesson = useCallback(() => {
+    pendingLessonIdRef.current = null;
+    setIsOpeningLesson(false);
+  }, []);
 
   const curriculumHydratedRef = useRef(false);
   // Търсачката на началната страница иска пълния каталог едва при фокус
@@ -183,6 +218,11 @@ export function App() {
       .catch((err: unknown) => {
         // Мрежова грешка/остарял chunk — следващото поискване опитва отново
         console.warn('Full curriculum load failed:', err);
+        if (!isMounted) return;
+        if (pendingLessonIdRef.current) {
+          cancelPendingLesson();
+          setRouteNotice('Урокът не се зареди — провери връзката с интернет и презареди страницата.');
+        }
       });
 
     const idle = typeof window.requestIdleCallback === 'function'
@@ -195,7 +235,7 @@ export function App() {
       if (idle !== null) window.cancelIdleCallback(idle);
       if (timer !== null) window.clearTimeout(timer);
     };
-  }, [needsFullCurriculum]);
+  }, [needsFullCurriculum, cancelPendingLesson]);
 
   // Dynamic document.title synchronization for SEO, accessibility, and multi-tab clarity
   useEffect(() => {
@@ -213,7 +253,7 @@ export function App() {
       return;
     }
     const tabTitleMap: Partial<Record<AppNavTab, string>> = {
-      home: 'StudyBG — Национална дигитална академия за ДЗИ (Матура) и Трета СПК (5.–12. клас)',
+      home: 'StudyBG — Национална дигитална академия за ДЗИ (Матура) и Трета СПК (8.–12. клас)',
       specialties: 'Училища, 64+ Специалности, ДИППК & Калкулатор за Бал за ВУЗ (8.–12. кл.) | StudyBG',
       planner: 'Моят План за Отличен 6.00, Стратегия & Седмичен График | StudyBG',
       program: 'Моята програма: предметите и темите по МОН за твоя клас и училище | StudyBG',
@@ -230,7 +270,7 @@ export function App() {
       simulator: '100-точков Изпитен Симулатор за ДЗИ и Трета СПК (ДИППК) | StudyBG',
       generator: 'Генератор на Тестове (Група А/Б) & Държавни изпитни билети за ДИППК | StudyBG',
       calculator: 'Калкулатор: оценка от ДЗИ, бал и изпит за трета СПК | StudyBG',
-      catalog: `Пълен Учебен Каталог (${totalLessonsDisplayCount} теми за 5.–12. клас) | StudyBG`,
+      catalog: `Пълен Учебен Каталог (${totalLessonsDisplayCount} теми за 8.–12. клас) | StudyBG`,
       cases: 'Академични Казуси с Архивни Извори (11.–12. клас) | StudyBG',
       errorbank: 'Интерактивна Банка с Грешки и Персонален Тест | StudyBG',
     };
@@ -356,6 +396,7 @@ export function App() {
   };
 
   const handleNavigateStudyTab = (tab: AppNavTab) => {
+    cancelPendingLesson();
     prefetchStudyTabChunk(tab);
     startTabTransition(() => {
       setPortalMode('study');
@@ -371,6 +412,7 @@ export function App() {
   };
 
   const handleNavigateCultureTab = (subTab: CultureSubTab) => {
+    cancelPendingLesson();
     void import('./components/CultureHubView');
     startTabTransition(() => {
       setPortalMode('culture');
@@ -382,6 +424,7 @@ export function App() {
   };
 
   const handleLessonSelected = (lesson: LessonData, preferredTab: AppNavTab = 'summary') => {
+    cancelPendingLesson();
     prefetchStudyTabChunk(preferredTab);
     startTabTransition(() => {
       setPortalMode('study');
@@ -403,7 +446,6 @@ export function App() {
   // Старите /#tab линкове се превръщат в чист адрес с replaceState.
   const lessonsRef = useRef(lessons);
   lessonsRef.current = lessons;
-  const pendingLessonIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const applyLocation = (initial: boolean) => {
@@ -411,6 +453,7 @@ export function App() {
 
       if (!route) {
         // Непознат адрес → началната страница (без дублиран „soft 404“ URL)
+        setRouteNotice(`Няма страница на адрес „${decodePath(window.location.pathname)}“. Това е началната страница.`);
         window.history.replaceState(null, '', '/');
         setPortalMode('study');
         setActiveTab('home');
@@ -433,6 +476,7 @@ export function App() {
         } else {
           // Урокът още не е зареден: каталогът пуска пълното зареждане, после го отваряме
           pendingLessonIdRef.current = route.lessonId;
+          setIsOpeningLesson(true);
           setActiveTab('catalog');
         }
       } else {
@@ -468,11 +512,14 @@ export function App() {
     const lesson = lessons.find((l) => l.id === pendingId);
     if (lesson) {
       pendingLessonIdRef.current = null;
+      setIsOpeningLesson(false);
       setCurrentLesson(lesson);
       setActiveTab('summary');
     } else if (curriculumHydratedRef.current) {
       // Няма такъв урок — оставаме в каталога с чист адрес
       pendingLessonIdRef.current = null;
+      setIsOpeningLesson(false);
+      setRouteNotice('Този урок не съществува или е преместен. Потърси темата в каталога.');
       window.history.replaceState(null, '', routeToPath({ portal: 'study', tab: 'catalog' }));
     }
   }, [lessons]);
@@ -499,6 +546,7 @@ export function App() {
   };
 
   const scrollToCatalog = () => {
+    cancelPendingLesson();
     setPortalMode('study');
     setActiveTab('catalog');
     pushRoute({ portal: 'study', tab: 'catalog' });
@@ -507,12 +555,15 @@ export function App() {
   };
 
   const handleStartCustomQuizFromErrors = (customQuestions: QuizQuestion[]) => {
-    setPracticeQuestions(customQuestions);
+    // Въпросите идват от различни уроци: нови номера, иначе отговорите се смесват
+    setPracticeQuestions(customQuestions.map((q, idx) => ({ ...q, id: idx + 1 })));
+    setPracticeRun((n) => n + 1);
     handleNavigateStudyTab('quiz');
   };
 
   const handleRecordError = (q: QuizQuestion, chosenIndex: number) => {
-    errorBankService.recordQuizError(q, currentLesson, chosenIndex);
+    const source = lessons.find((l) => l.id === q.sourceLessonId) ?? findQuestionLesson(q, currentLesson, lessons);
+    errorBankService.recordQuizError(q, source, chosenIndex);
   };
 
 
@@ -526,6 +577,19 @@ export function App() {
     <div className="min-h-screen text-slate-900 font-sans">
       {/* Offline Status & PWA Install Banner */}
       <OfflineStatusBanner />
+
+      {routeNotice && (
+        <div role="alert" className="flex items-center justify-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+          <span>{routeNotice}</span>
+          <button
+            type="button"
+            onClick={() => setRouteNotice(null)}
+            className="min-h-9 shrink-0 rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold hover:bg-amber-100 cursor-pointer"
+          >
+            Затвори
+          </button>
+        </div>
+      )}
 
       <div className={isAppShell ? 'flex min-h-screen' : 'flex min-h-screen flex-col'}>
       {isAppShell && (
@@ -742,8 +806,9 @@ export function App() {
 
                     {activeTab === 'quiz' && (
                       <QuizView
-                        key={`${currentLesson.id}-${practiceQuestions ? `custom-${practiceQuestions.length}` : 'lesson'}`}
+                        key={`${currentLesson.id}-${practiceQuestions ? `custom-${practiceRun}` : 'lesson'}`}
                         questions={practiceQuestions || currentLesson.quiz}
+                        isPractice={practiceQuestions !== null}
                         currentLesson={currentLesson}
                         allLessons={lessons}
                         onReviewFlashcards={() => handleNavigateStudyTab('flashcards')}
@@ -779,7 +844,14 @@ export function App() {
                       />
                     )}
 
-                    {activeTab === 'catalog' && (
+                    {activeTab === 'catalog' && isOpeningLesson && (
+                      <div role="status">
+                        <span className="sr-only">Урокът се отваря…</span>
+                        <ViewLoadingSkeleton />
+                      </div>
+                    )}
+
+                    {activeTab === 'catalog' && !isOpeningLesson && (
                       <div id="catalog">
                         <SubjectCatalog
                           lessons={lessons}

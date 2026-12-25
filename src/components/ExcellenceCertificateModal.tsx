@@ -440,7 +440,7 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
               <label className="block text-xs font-bold text-emerald-950">
                 Избери професия и специалност от Списъка за професионално образование и обучение (МОН):
               </label>
-              <select
+              <select aria-label="Професия и специалност"
                 value={selectedSpkCode}
                 onChange={(e) => setSelectedSpkCode(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-white border border-emerald-300 text-xs font-bold text-slate-900"
@@ -461,7 +461,7 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
                 <User className="w-3.5 h-3.5 text-blue-600" />
                 <span>Име и фамилия на ученика / дипломанта:</span>
               </label>
-              <input
+              <input aria-label="Име и фамилия на ученика"
                 type="text"
                 value={studentName}
                 onChange={(e) => setStudentName(e.target.value)}
@@ -475,7 +475,7 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
                 <School className="w-3.5 h-3.5 text-blue-600" />
                 <span>Клас и гимназия (ТУЕС, НПМГ, СГСАГ, НТБГ, ПМГ...):</span>
               </label>
-              <input
+              <input aria-label="Клас и гимназия"
                 type="text"
                 value={schoolAndGrade}
                 onChange={(e) => setSchoolAndGrade(e.target.value)}

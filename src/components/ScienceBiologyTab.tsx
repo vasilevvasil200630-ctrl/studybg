@@ -124,7 +124,7 @@ export const ScienceBiologyTab: React.FC = () => {
               Въведи нуклеотиди от матричната верига на ДНК (3&apos; → 5&apos;) — само A, T, G, C:
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
-              <input
+              <input aria-label="Нуклеотиди от матричната верига на ДНК"
                 type="text"
                 value={dnaInput}
                 onChange={(e) => {
@@ -254,7 +254,7 @@ export const ScienceBiologyTab: React.FC = () => {
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Генотип на Родител 1 (Майка):
               </label>
-              <select
+              <select aria-label="Генотип на Родител 1 (Майка)"
                 value={parent1Blood}
                 onChange={(e) => setParent1Blood(e.target.value as typeof parent1Blood)}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold text-slate-900"
@@ -272,7 +272,7 @@ export const ScienceBiologyTab: React.FC = () => {
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Генотип на Родител 2 (Баща):
               </label>
-              <select
+              <select aria-label="Генотип на Родител 2 (Баща)"
                 value={parent2Blood}
                 onChange={(e) => setParent2Blood(e.target.value as typeof parent2Blood)}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold text-slate-900"
@@ -347,7 +347,7 @@ export const ScienceBiologyTab: React.FC = () => {
                   {glucoseMoles} mol глюкоза ({glucoseMoles * 180} g)
                 </span>
               </div>
-              <input
+              <input aria-label="Молове глюкоза"
                 type="range"
                 min={1}
                 max={15}
@@ -402,7 +402,7 @@ export const ScienceBiologyTab: React.FC = () => {
                   <label className="block text-[11px] text-slate-600 mb-1">
                     Начални ДНК матрици (N₀): <strong>{pcrInitialCopies}</strong>
                   </label>
-                  <input
+                  <input aria-label="Начални ДНК матрици"
                     type="range"
                     min={1}
                     max={10}
@@ -415,7 +415,7 @@ export const ScienceBiologyTab: React.FC = () => {
                   <label className="block text-[11px] text-slate-600 mb-1">
                     Термални цикли (n): <strong>{pcrCycles}</strong>
                   </label>
-                  <input
+                  <input aria-label="Термални цикли"
                     type="range"
                     min={1}
                     max={30}

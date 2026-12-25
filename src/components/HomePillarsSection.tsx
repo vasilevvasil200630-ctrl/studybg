@@ -106,7 +106,7 @@ export const HomePillarsSection: React.FC<HomePillarsSectionProps> = ({ totalLes
               Специализирани лаборатории за <span className="text-brand-sapphire whitespace-nowrap">Отличен 6.00</span>
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
-              Всички модули са свързани с учебните програми на МОН за 5.–12. клас и работят в реално време.
+              Всички модули са свързани с учебните програми на МОН за 8.–12. клас и работят в реално време.
             </p>
           </div>
 

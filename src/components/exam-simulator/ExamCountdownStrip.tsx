@@ -15,10 +15,10 @@ export const ExamCountdownStrip: React.FC<{ sim: ExamSimulatorState }> = ({ sim 
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
           <span className="px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-amber-900 font-semibold shadow-2xs">
-            ДЗИ 12. кл: <strong className="tabular-nums text-xs">{examCountdowns.diffDzi}</strong> дни ({examCountdowns.dziYear} г.)
+            ДЗИ БЕЛ: <strong className="tabular-nums text-xs">{examCountdowns.dzi.days}</strong> дни ({examCountdowns.dzi.dateText})
           </span>
           <span className="px-2.5 py-1 rounded-lg bg-white border border-teal-200 text-teal-900 font-semibold shadow-2xs">
-            НВО 10. кл: <strong className="tabular-nums text-xs">{examCountdowns.diffNvo10}</strong> дни ({examCountdowns.nvo10Year} г.)
+            НВО 10. кл: <strong className="tabular-nums text-xs">{examCountdowns.nvo10.days}</strong> дни ({examCountdowns.nvo10.dateText})
           </span>
           <a
             href="https://matura-plus.bg"
@@ -27,7 +27,7 @@ export const ExamCountdownStrip: React.FC<{ sim: ExamSimulatorState }> = ({ sim 
             className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-medium inline-flex items-center gap-1 transition-all shadow-2xs"
             title="Специализирана академия за кандидатстване след 7. клас"
           >
-            <span>7. кл. ({examCountdowns.diffNvo7} дни) ↗ Matura+</span>
+            <span>7. клас ↗ Matura+</span>
           </a>
         </div>
       </div>

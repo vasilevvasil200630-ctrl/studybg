@@ -221,7 +221,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                   Постигнат брой точки:
                 </span>
                 <div className="flex items-center gap-2">
-                  <input
+                  <input aria-label="Постигнат брой точки"
                     type="number"
                     min={0}
                     max={100}
@@ -236,7 +236,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
 
               {/* Slider */}
               <div className="space-y-2">
-                <input
+                <input aria-label="Постигнат брой точки (плъзгач)"
                   type="range"
                   min={0}
                   max={100}
@@ -369,7 +369,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                   Желана крайна оценка:
                 </span>
                 <div className="flex items-center gap-2">
-                  <input
+                  <input aria-label="Желана крайна оценка"
                     type="number"
                     min={3.00}
                     max={6.00}
@@ -383,7 +383,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
 
               {/* Slider */}
               <div className="space-y-2">
-                <input
+                <input aria-label="Желана крайна оценка (плъзгач)"
                   type="range"
                   min={3.00}
                   max={6.00}
@@ -508,7 +508,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                     Български език или История (от 2.00 до 6.00)
                   </span>
                 </div>
-                <input
+                <input aria-label="Оценка по български език или история"
                   type="number"
                   min={2.00}
                   max={6.00}
@@ -559,7 +559,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                     Участва с коефициент х1
                   </span>
                 </div>
-                <input
+                <input aria-label="Оценка от дипломата"
                   type="number"
                   min={2.00}
                   max={6.00}
@@ -635,7 +635,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                     Минимум 50 от 100 т. за Среден 3.00 • Оценка: <strong>{dippkResult.theoryGrade.toFixed(2)}</strong>
                   </span>
                 </div>
-                <input
+                <input aria-label="Точки от изпита по теория"
                   type="number"
                   min={0}
                   max={100}
@@ -644,7 +644,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                   className="w-20 p-2 rounded-xl border border-slate-300 bg-white text-center tabular-nums text-base font-bold text-blue-700"
                 />
               </div>
-              <input
+              <input aria-label="Точки от изпита по теория (плъзгач)"
                 type="range"
                 min={0}
                 max={100}
@@ -665,7 +665,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                     Минимум 50 от 100 т. за Среден 3.00 • Оценка: <strong>{dippkResult.practiceGrade.toFixed(2)}</strong>
                   </span>
                 </div>
-                <input
+                <input aria-label="Точки от изпита по практика"
                   type="number"
                   min={0}
                   max={100}
@@ -674,7 +674,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                   className="w-20 p-2 rounded-xl border border-slate-300 bg-white text-center tabular-nums text-base font-bold text-emerald-700"
                 />
               </div>
-              <input
+              <input aria-label="Точки от изпита по практика (плъзгач)"
                 type="range"
                 min={0}
                 max={100}

@@ -388,7 +388,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
         {/* Search Bar */}
         <div className="relative w-full md:w-80">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
+          <input aria-label="Търсене на тема, модул, автор, формула"
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -670,7 +670,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  const pool = filteredLessons.flatMap((l) => l.quiz);
+                  const pool = filteredLessons.flatMap((l) => l.quiz.map((q) => ({ ...q, sourceLessonId: l.id })));
                   const shuffled = [...pool];
                   for (let i = shuffled.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));

@@ -501,7 +501,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex items-center justify-between h-16 gap-2">
           
           {/* Left: Brand Identity + Segmented Portal Switcher */}
-          <div className="flex items-center gap-2 shrink-0 min-w-0">
+          <div className={`flex items-center gap-2 min-w-0 ${isApp ? 'flex-1' : 'shrink-0'}`}>
             {isApp && (
               <button
                 type="button"
@@ -540,7 +540,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     ? 'bg-white text-brand-sapphire shadow-xs'
                     : 'text-slate-600 hover:text-brand-sapphire'
                 }`}
-                title="Учебна академия по МОН (5.–12. клас)"
+                title="Учебна академия по МОН (8.–12. клас)"
               >
                 <GraduationCap className="w-3.5 h-3.5 shrink-0" />
                 <span>Академия</span>
@@ -618,7 +618,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
                     <div>
                       <span className="text-sm font-bold text-slate-900">
-                        Специализирани лаборатории (МОН 5.–12. клас)
+                        Специализирани лаборатории (МОН 8.–12. клас)
                       </span>
                       <p className="text-[11px] text-slate-500 mt-0.5">
                         Избери тренажор за директно упражнение, решаване на задачи или устно изпитване
@@ -721,10 +721,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={onOpenScan}
               className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-              title="Сканирай своя тетрадка с камера или качи PDF"
+              title="Сканирай своя тетрадка с камера или качи PDF" aria-label="Сканирай тетрадка"
             >
               <Camera className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-              <span>Сканирай</span>
+              <span className="lg:hidden 2xl:inline">Сканирай</span>
             </button>
 
             {isApp && (
@@ -779,7 +779,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ) : (
                     <>
                       <span className="sm:hidden">Вход</span>
-                      <span className="hidden sm:inline">Вход с Google</span>
+                      <span className="hidden sm:inline lg:hidden 2xl:inline">Вход с Google</span>
+                      <span className="hidden lg:inline 2xl:hidden">Вход</span>
                     </>
                   )}
                 </span>
@@ -906,7 +907,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Section 1: High School Core Tools (5.–12. grade) */}
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-2">
-                Учебна академия & Лаборатории (5.–12. клас)
+                Учебна академия & Лаборатории (8.–12. клас)
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 {highSchoolNavItems.map((item) => (

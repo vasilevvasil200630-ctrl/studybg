@@ -691,7 +691,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <input
+                  <input aria-label="Твоят отговор"
                     type="text"
                     value={userAnswerInput[currentProblem.id] || ''}
                     onChange={(e) =>
@@ -878,7 +878,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
                 <label className="block text-xs font-bold text-slate-600 mb-1">
                   Коефициент a (пред x²):
                 </label>
-                <input
+                <input aria-label="Коефициент a (пред x²)"
                   type="number"
                   value={quadA}
                   onChange={(e) => setQuadA(Number(e.target.value))}
@@ -889,7 +889,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
                 <label className="block text-xs font-bold text-slate-600 mb-1">
                   Коефициент b (пред x):
                 </label>
-                <input
+                <input aria-label="Коефициент b (пред x)"
                   type="number"
                   value={quadB}
                   onChange={(e) => setQuadB(Number(e.target.value))}
@@ -900,7 +900,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
                 <label className="block text-xs font-bold text-slate-600 mb-1">
                   Свободен член c:
                 </label>
-                <input
+                <input aria-label="Свободен член c"
                   type="number"
                   value={quadC}
                   onChange={(e) => setQuadC(Number(e.target.value))}
@@ -991,7 +991,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
                 <label className="block text-xs font-bold text-slate-600 mb-1">
                   Първи член ({progType === 'arithmetic' ? 'a₁' : 'b₁'}):
                 </label>
-                <input
+                <input aria-label="Първи член на прогресията"
                   type="number"
                   value={progFirst}
                   onChange={(e) => setProgFirst(Number(e.target.value))}
@@ -1002,7 +1002,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
                 <label className="block text-xs font-bold text-slate-600 mb-1">
                   {progType === 'arithmetic' ? 'Разлика d:' : 'Частно q:'}
                 </label>
-                <input
+                <input aria-label="Разлика или частно на прогресията"
                   type="number"
                   value={progStep}
                   onChange={(e) => setProgStep(Number(e.target.value))}
@@ -1013,7 +1013,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
                 <label className="block text-xs font-bold text-slate-600 mb-1">
                   Брой членове n (1–30):
                 </label>
-                <input
+                <input aria-label="Брой членове n (1–30)"
                   type="number"
                   min={1}
                   max={30}
@@ -1078,7 +1078,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-3.5 rounded-xl bg-white border border-slate-200">
                 <label className="block text-xs font-bold text-slate-600 mb-1">Страна a (BC):</label>
-                <input
+                <input aria-label="Страна a (BC)"
                   type="number"
                   min={1}
                   value={triA}
@@ -1088,7 +1088,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
               </div>
               <div className="p-3.5 rounded-xl bg-white border border-slate-200">
                 <label className="block text-xs font-bold text-slate-600 mb-1">Страна b (AC):</label>
-                <input
+                <input aria-label="Страна b (AC)"
                   type="number"
                   min={1}
                   value={triB}
@@ -1098,7 +1098,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
               </div>
               <div className="p-3.5 rounded-xl bg-white border border-slate-200">
                 <label className="block text-xs font-bold text-slate-600 mb-1">Страна c (AB):</label>
-                <input
+                <input aria-label="Страна c (AB)"
                   type="number"
                   min={1}
                   value={triC}
@@ -1186,7 +1186,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               <div className="p-3 rounded-xl bg-white border border-slate-200">
                 <label className="block text-xs font-bold text-slate-600 mb-1">a (пред x³):</label>
-                <input
+                <input aria-label="a (пред x³)"
                   type="number"
                   value={cubA}
                   onChange={(e) => setCubA(Number(e.target.value))}
@@ -1195,7 +1195,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
               </div>
               <div className="p-3 rounded-xl bg-white border border-slate-200">
                 <label className="block text-xs font-bold text-slate-600 mb-1">b (пред x²):</label>
-                <input
+                <input aria-label="b (пред x²)"
                   type="number"
                   value={cubB}
                   onChange={(e) => setCubB(Number(e.target.value))}
@@ -1204,7 +1204,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
               </div>
               <div className="p-3 rounded-xl bg-white border border-slate-200">
                 <label className="block text-xs font-bold text-slate-600 mb-1">c (пред x):</label>
-                <input
+                <input aria-label="c (пред x)"
                   type="number"
                   value={cubC}
                   onChange={(e) => setCubC(Number(e.target.value))}
@@ -1213,7 +1213,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
               </div>
               <div className="p-3 rounded-xl bg-white border border-slate-200">
                 <label className="block text-xs font-bold text-slate-600 mb-1">d (своб. член):</label>
-                <input
+                <input aria-label="d (своб. член)"
                   type="number"
                   value={cubD}
                   onChange={(e) => setCubD(Number(e.target.value))}
@@ -1222,7 +1222,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
               </div>
               <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 col-span-2 sm:col-span-1">
                 <label className="block text-xs font-bold text-blue-800 mb-1">Точка x₀ (допир.):</label>
-                <input
+                <input aria-label="Точка x₀ (допир)"
                   type="number"
                   value={cubX0}
                   onChange={(e) => setCubX0(Number(e.target.value))}

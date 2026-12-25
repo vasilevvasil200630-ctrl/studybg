@@ -268,7 +268,7 @@ export const ExamTestPaperGenerator: React.FC<ExamTestPaperGeneratorProps> = ({
           {/* Action Controls */}
           <div className="flex flex-wrap items-center gap-2.5">
             {paperMode === 'lesson' ? (
-              <select
+              <select aria-label="Урок за контролната"
                 value={currentLesson.id}
                 onChange={(e) => {
                   const target = allLessons.find(l => l.id === e.target.value);
@@ -283,7 +283,7 @@ export const ExamTestPaperGenerator: React.FC<ExamTestPaperGeneratorProps> = ({
                 ))}
               </select>
             ) : (
-              <select
+              <select aria-label="Вариант за печат"
                 value={selectedDippkTicketId}
                 onChange={(e) => setSelectedDippkTicketId(e.target.value)}
                 className="bg-amber-50 text-amber-950 font-bold text-xs px-3 py-2 rounded-lg border border-amber-300 focus:outline-none focus:border-amber-600 max-w-[260px]"
@@ -485,9 +485,9 @@ export const ExamTestPaperGenerator: React.FC<ExamTestPaperGeneratorProps> = ({
           </div>
 
           <div className="text-center py-1">
-            <h1 className="text-xl sm:text-2xl font-bold uppercase">
+            <h2 className="text-xl sm:text-2xl font-bold uppercase">
               Изпитна работа по {currentLesson.subject}
-            </h1>
+            </h2>
             <p className="text-sm font-bold mt-1 text-slate-800">
               Тема: {currentLesson.title} ({currentLesson.grade})
             </p>
@@ -772,9 +772,9 @@ export const ExamTestPaperGenerator: React.FC<ExamTestPaperGeneratorProps> = ({
             <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
               ЧАСТ ПО ТЕОРИЯ НА ПРОФЕСИЯТА — ПИСМЕН ИЗПИТЕН БИЛЕТ (100 ТОЧКИ)
             </div>
-            <h1 className="text-lg sm:text-xl font-bold uppercase text-slate-900">
+            <h2 className="text-lg sm:text-xl font-bold uppercase text-slate-900">
               Тема: {activeGroup === 'A' ? activeDippkTicket.ticketTopicA : activeDippkTicket.ticketTopicB}
-            </h1>
+            </h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-xs font-medium border-t border-black/30 text-left">
               <div>Зрелостник: ....................................</div>
               <div>Клас: 12. ...... Вх. №: ............</div>

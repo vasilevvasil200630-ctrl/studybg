@@ -27,7 +27,9 @@ export type Stimulus =
       body?: string;
       text?: string;
       source?: string;
-    };
+    }
+  /** Стълбовидна диаграма с проценти (Текст 2 в ДЗИ по БЕЛ) */
+  | { kind: 'bars'; title: string; unit: string; rows: { label: string; value: number }[]; source?: string };
 
 interface QuestionBase {
   id: string;
@@ -132,6 +134,8 @@ export interface PaperSection {
    * ученикът го чете в официалния PDF на МОН на посочената страница.
    */
   externalText?: { title: string; url: string; pages: string; note?: string };
+  /** Индекс в ExamPaper.timedParts, когато частите имат отделно време */
+  part?: number;
   questions: PaperQuestion[];
 }
 
@@ -151,6 +155,11 @@ export interface ExamPaper {
   officialSourceUrl?: string;
   year?: number;
   durationMinutes: number;
+  /**
+   * Части с отделно време, както на истинския изпит: след изтичането му частта се предава
+   * и към нея няма връщане. Сборът на минутите е durationMinutes; всяка секция сочи частта си.
+   */
+  timedParts?: { label: string; minutes: number }[];
   /** Тренировка без таймер (напр. примерните задачи, за които МОН не дава време) */
   untimed?: boolean;
   maxPoints: number;
@@ -169,6 +178,15 @@ export interface ExamPaper {
     | 'dzi-informatics'
     | 'dzi-geography-econ';
   sections: PaperSection[];
+}
+
+/** Дава на частите отделно време: секцията влиза в частта, с чийто префикс започва id-то ѝ */
+export function withTimedParts(paper: ExamPaper, parts: { label: string; minutes: number; prefix: string }[]): ExamPaper {
+  return {
+    ...paper,
+    timedParts: parts.map(({ label, minutes }) => ({ label, minutes })),
+    sections: paper.sections.map((s) => ({ ...s, part: parts.findIndex((p) => s.id.startsWith(p.prefix)) })),
+  };
 }
 
 export const PRACTICE_PAPER_LABEL = 'Тренировъчен вариант на StudyBG с ключ за самопроверка';
@@ -195,6 +213,16 @@ export function validateExamPaper(paper: ExamPaper): string[] {
     }
   }
 
+  if (paper.timedParts) {
+    const minutes = paper.timedParts.reduce((sum, p) => sum + p.minutes, 0);
+    if (minutes !== paper.durationMinutes) errors.push(`${paper.id}: частите са общо ${minutes} минути, а изпитът е ${paper.durationMinutes}`);
+    const parts = paper.sections.map((s) => s.part ?? -1);
+    if (parts.some((p, i) => p < 0 || p >= paper.timedParts!.length || (i > 0 && p < parts[i - 1]))) errors.push(`${paper.id}: секция без част или в грешен ред`);
+    if (new Set(parts).size !== paper.timedParts.length) errors.push(`${paper.id}: има част без задачи`);
+  } else if (paper.sections.some((s) => s.part !== undefined)) {
+    errors.push(`${paper.id}: секция с част, но без timedParts`);
+  }
+
   const all = paper.sections.flatMap((s) => s.questions);
   const total = all.reduce((sum, q) => sum + q.points, 0);
   if (total !== paper.maxPoints) errors.push(`${paper.id}: сборът на точките е ${total}, а maxPoints е ${paper.maxPoints}`);
@@ -210,6 +238,7 @@ export function validateExamPaper(paper: ExamPaper): string[] {
       if (s.kind === 'figure' && (!s.figureId.trim() || !s.alt.trim())) errors.push(`${where(q)}: чертеж ${si + 1} без id или описание (alt)`);
       if (s.kind === 'table' && s.rows.some((r) => r.length !== s.head.length)) errors.push(`${where(q)}: таблица ${si + 1} с редове с различен брой клетки`);
       if (s.kind === 'text' && !(s.body ?? s.text ?? '').trim()) errors.push(`${where(q)}: празен текст в stimulus ${si + 1}`);
+      if (s.kind === 'bars' && (s.rows.length < 2 || s.rows.some((r) => !(r.value >= 0)))) errors.push(`${where(q)}: диаграма ${si + 1} без данни`);
     });
 
     if (q.kind === 'multi') {

@@ -54,6 +54,11 @@ type Snapshot = {
   flags: Record<string, boolean>;
   submitted: boolean;
   secondsLeft: number;
+  /** Само при части с отделно време */
+  partIndex?: number;
+  spentInParts?: number;
+  /** Поправка на сгрешените след предаване */
+  correcting?: boolean;
 };
 
 const fmt = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','));
@@ -191,7 +196,15 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(fullSeconds);
+  // Части с отделно време (както на матурата): partIndex е текущата, spentInParts — времето в предадените
+  const parts = paper.timedParts ?? null;
+  const partSeconds = (i: number) => (parts ? parts[i].minutes * 60 : fullSeconds);
+  const [partIndex, setPartIndex] = useState(0);
+  const [spentInParts, setSpentInParts] = useState(0);
+  const [confirmPart, setConfirmPart] = useState(false);
+  /** Поправка на сгрешените след предаване: всички задачи, без таймер */
+  const [correcting, setCorrecting] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(() => partSeconds(0));
   const [soundMuted, setSoundMuted] = useState(false);
   const [formulasOpen, setFormulasOpen] = useState(false);
   const formulaSheet = paper.formulaSheet ? FORMULA_SHEETS[paper.formulaSheet] : null;
@@ -211,22 +224,32 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
       setOpenScores(snap.openScores ?? {});
       setDrafts(snap.drafts ?? {});
       setFlags(snap.flags ?? {});
-      setSecondsLeft(Math.max(0, Math.min(fullSeconds, snap.secondsLeft ?? fullSeconds)));
+      const at = parts ? Math.max(0, Math.min(parts.length - 1, snap.partIndex ?? 0)) : 0;
+      const full = parts ? parts[at].minutes * 60 : fullSeconds;
+      setPartIndex(at);
+      setSpentInParts(snap.spentInParts ?? 0);
+      setCorrecting(snap.correcting ?? false);
+      setSecondsLeft(Math.max(0, Math.min(full, snap.secondsLeft ?? full)));
       if (Object.keys(snap.answers ?? {}).length > 0 || Object.keys(snap.drafts ?? {}).length > 0) setRestored(true);
     }
     setHydrated(true);
-  }, [progressKey, fullSeconds]);
+  }, [progressKey, fullSeconds, parts]);
 
   useTestProgressAutosave<Snapshot>(
     progressKey,
-    { answers, openScores, drafts, flags, submitted, secondsLeft },
+    { answers, openScores, drafts, flags, submitted, secondsLeft, partIndex, spentInParts, correcting },
     hydrated && !submitted
   );
 
+  const inParts = parts !== null && !submitted && !correcting;
+  const isLastPart = !inParts || partIndex === parts.length - 1;
+  const visibleSections = useMemo(() => (inParts ? paper.sections.filter((s) => s.part === partIndex) : paper.sections), [paper, inParts, partIndex]);
+  const timerOn = timed && !correcting;
   const questions = useMemo(() => paper.sections.flatMap((s) => s.questions), [paper]);
+  const visibleQuestions = useMemo(() => visibleSections.flatMap((s) => s.questions), [visibleSections]);
   const result = useMemo(() => scorePaper(paper, answers, openScores), [paper, answers, openScores]);
   const resultById = useMemo(() => new Map(result.questions.map((q) => [q.id, q])), [result]);
-  const answeredCount = questions.filter((q) => isAnswered(q, { answers, drafts, openScores })).length;
+  const answeredCount = visibleQuestions.filter((q) => isAnswered(q, { answers, drafts, openScores })).length;
   const unscored = countUnscored(questions, openScores);
   const isLanguagePaper = paper.subject === 'Български език и литература';
   const topics = useMemo(() => topicBreakdown(paper, result), [paper, result]);
@@ -263,11 +286,25 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [progressKey]);
 
+  /** Предава текущата част и отваря следващата; към предадена част няма връщане */
+  const nextPart = useCallback(() => {
+    if (!parts || partIndex >= parts.length - 1) return;
+    setConfirmPart(false);
+    setSpentInParts((s) => s + parts[partIndex].minutes * 60 - secondsLeft);
+    setPartIndex(partIndex + 1);
+    setSecondsLeft(parts[partIndex + 1].minutes * 60);
+    warnedRef.current = false;
+    window.scrollTo({ top: 0 });
+  }, [parts, partIndex, secondsLeft]);
+
+  const requestSubmit = () => (isLastPart ? submit() : setConfirmPart(true));
+
   // Таймер: сигнал 5 минути преди края, автоматично предаване при 0
   useEffect(() => {
-    if (!hydrated || submitted || !timed) return;
+    if (!hydrated || submitted || !timerOn) return;
     if (secondsLeft <= 0) {
-      submit();
+      if (isLastPart) submit();
+      else nextPart();
       return;
     }
     if (secondsLeft <= 300 && !warnedRef.current) {
@@ -276,7 +313,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
     }
     const id = window.setTimeout(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);
     return () => window.clearTimeout(id);
-  }, [hydrated, submitted, timed, secondsLeft, soundMuted, submit]);
+  }, [hydrated, submitted, timerOn, secondsLeft, soundMuted, submit, isLastPart, nextPart]);
 
   // Докато изпитът тече, долната лента на сайта отстъпва място на навигатора
   useEffect(() => {
@@ -298,7 +335,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
       attemptIdRef.current = 'off';
       return;
     }
-    const data = buildAttempt(paper, result, Math.max(1, timed ? fullSeconds - secondsLeft : spentRef.current), topics);
+    const data = buildAttempt(paper, result, Math.max(1, timed ? spentInParts + partSeconds(partIndex) - secondsLeft : spentRef.current), topics);
     if (attemptIdRef.current === null) {
       attemptIdRef.current = 'pending';
       void examHistoryService.recordAttempt(data).then((rec) => {
@@ -323,7 +360,10 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
     setDrafts({});
     setFlags({});
     setSubmitted(false);
-    setSecondsLeft(fullSeconds);
+    setPartIndex(0);
+    setSpentInParts(0);
+    setCorrecting(false);
+    setSecondsLeft(partSeconds(0));
     startedAtRef.current = Date.now();
     setRestored(false);
     warnedRef.current = false;
@@ -353,6 +393,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
     }
     setAnswers(nextAnswers);
     setFlags((prev) => ({ ...prev, ...nextFlags }));
+    setCorrecting(true);
     setSubmitted(false);
     const firstWrong = wrongAutoQuestions[0];
     window.setTimeout(() => {
@@ -376,7 +417,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
   const setDraft = useCallback((key: string, v: string) => setDrafts((d) => ({ ...d, [key]: v })), []);
   const toggleFlag = useCallback((key: string) => setFlags((f) => ({ ...f, [key]: !f[key] })), []);
 
-  const navQuestions: QuestionItemStatus[] = questions.map((q) => {
+  const navQuestions: QuestionItemStatus[] = visibleQuestions.map((q) => {
     const r = resultById.get(q.id);
     const answered = isAnswered(q, { answers, drafts, openScores });
     return {
@@ -391,18 +432,28 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
   return (
     <div className="pb-24 xl:pb-0">
       <ExamFocusBar
-        title={paper.title}
+        title={inParts ? `${parts[partIndex].label} от ${parts.length} · ${paper.title}` : paper.title}
         secondsLeft={secondsLeft}
-        timed={timed}
+        timed={timerOn}
         submitted={submitted}
         answeredCount={answeredCount}
-        totalCount={questions.length}
+        totalCount={visibleQuestions.length}
+        submitLabel={isLastPart ? undefined : `Предай ${parts![partIndex].label.toLowerCase()}`}
         soundMuted={soundMuted}
         onToggleSound={() => setSoundMuted((m) => !m)}
-        onSubmit={submit}
+        onSubmit={requestSubmit}
         onExit={exit}
         onOpenFormulas={formulaSheet ? () => setFormulasOpen(true) : undefined}
       />
+      {confirmPart && inParts && !isLastPart && (
+        <NextPartDialog
+          current={parts[partIndex].label}
+          next={parts[partIndex + 1]}
+          unanswered={visibleQuestions.length - answeredCount}
+          onCancel={() => setConfirmPart(false)}
+          onConfirm={nextPart}
+        />
+      )}
       {formulaSheet && <FormulaSheetPanel sheet={formulaSheet} open={formulasOpen} onClose={() => setFormulasOpen(false)} />}
 
       <div className="mb-6 space-y-2">
@@ -413,6 +464,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
             {questions.length} задачи · {paper.maxPoints} точки · {timed ? `${paper.durationMinutes} минути` : 'без таймер'}
           </span>
         </div>
+        {inParts && <PartSteps parts={parts} current={partIndex} />}
         {paper.note && <p className="max-w-3xl text-sm leading-relaxed text-slate-600">{paper.note}</p>}
       </div>
 
@@ -480,7 +532,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
 
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_260px]">
         <div className="min-w-0">
-          {paper.sections.map((section) => (
+          {visibleSections.map((section) => (
             <section key={section.id} className="mb-10">
               <h3 className="mb-1 text-lg font-bold text-slate-900">{section.title}</h3>
               {section.instructions && <p className="mb-4 max-w-3xl text-sm text-slate-600">{section.instructions}</p>}
@@ -535,28 +587,75 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
           {!submitted && (
             <div className="flex flex-col items-start gap-2 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-slate-600 tabular-nums">
-                Отговорени {answeredCount} от {questions.length} задачи
+                Отговорени {answeredCount} от {visibleQuestions.length} задачи{inParts ? ` в ${parts[partIndex].label.toLowerCase()}` : ''}
               </p>
               <button
                 type="button"
-                onClick={submit}
-                disabled={answeredCount === 0}
+                onClick={requestSubmit}
+                disabled={isLastPart && answeredCount === 0 && !inParts}
                 className="inline-flex items-center gap-2 rounded-lg bg-brand-sapphire px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-sapphire-dark disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
-                Предай и провери по ключа
+                {isLastPart ? 'Предай и провери по ключа' : `Предай ${parts![partIndex].label.toLowerCase()} и продължи`}
               </button>
             </div>
           )}
         </div>
 
         <div className="xl:sticky xl:top-36 xl:self-start">
-          <QuestionNavigator questions={navQuestions} targetIdPrefix={Q_ID_PREFIX} submitted={submitted} onSubmit={submit} />
+          <QuestionNavigator questions={navQuestions} targetIdPrefix={Q_ID_PREFIX} submitted={submitted} onSubmit={requestSubmit} submitLabel={isLastPart ? undefined : `Предай ${parts![partIndex].label.toLowerCase()}`} />
         </div>
       </div>
     </div>
   );
 };
+
+/* ------------------------------------------------------------------ */
+/* Части с отделно време                                              */
+/* ------------------------------------------------------------------ */
+
+const PartSteps: React.FC<{ parts: { label: string; minutes: number }[]; current: number }> = ({ parts, current }) => (
+  <ol aria-label="Части на изпита" className="flex flex-wrap gap-2 pt-1">
+    {parts.map((p, i) => (
+      <li
+        key={p.label}
+        aria-current={i === current ? 'step' : undefined}
+        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold tabular-nums ${
+          i === current ? 'border-brand-sapphire bg-brand-sapphire-soft text-brand-ink' : 'border-slate-200 bg-white text-slate-600'
+        }`}
+      >
+        {p.label} · {p.minutes} мин{i < current ? ' · предадена' : ''}
+      </li>
+    ))}
+  </ol>
+);
+
+const NextPartDialog: React.FC<{
+  current: string;
+  next: { label: string; minutes: number };
+  unanswered: number;
+  onCancel: () => void;
+  onConfirm: () => void;
+}> = ({ current, next, unanswered, onCancel, onConfirm }) => (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4" onKeyDown={(e) => e.key === 'Escape' && onCancel()}>
+    <div className="fixed inset-0" onClick={onCancel} aria-hidden="true" />
+    <div role="dialog" aria-modal="true" aria-labelledby="next-part-title" className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+      <h3 id="next-part-title" className="text-base font-bold text-slate-900">Да предадеш {current.toLowerCase()}?</h3>
+      <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+        Както на изпита, към предадена част няма връщане. {next.label} започва веднага и е {next.minutes} минути.
+        {unanswered > 0 && ` Имаш още ${unanswered} ${unanswered === 1 ? 'задача' : 'задачи'} без отговор.`}
+      </p>
+      <div className="mt-6 flex flex-wrap justify-end gap-2.5">
+        <button type="button" autoFocus onClick={onCancel} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+          Остани в {current.toLowerCase()}
+        </button>
+        <button type="button" onClick={onConfirm} className="rounded-lg bg-brand-sapphire px-4 py-2 text-sm font-semibold text-white hover:bg-brand-sapphire-dark">
+          Предай и продължи
+        </button>
+      </div>
+    </div>
+  </div>
+);
 
 /* ------------------------------------------------------------------ */
 /* Резултат                                                           */
@@ -857,6 +956,26 @@ const StimulusView: React.FC<{ s: Stimulus }> = ({ s }) => {
         </p>
         {s.source && <p className="mt-1.5 text-right text-xs italic text-slate-500">{s.source}</p>}
       </article>
+    );
+  }
+  if (s.kind === 'bars') {
+    const top = Math.max(...s.rows.map((r) => r.value), 1);
+    return (
+      <figure className="my-4 rounded-xl border border-slate-200 bg-white p-4">
+        <figcaption className="mb-3 text-sm font-bold text-slate-900">{s.title}</figcaption>
+        <ul className="space-y-2.5">
+          {s.rows.map((r) => (
+            <li key={r.label} className="grid gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-center">
+              <span className="text-slate-800">{r.label}</span>
+              <span className="flex items-center gap-2">
+                <span className="h-4 rounded-r bg-brand-sapphire" style={{ width: `${(r.value / top) * 82}%` }} aria-hidden="true" />
+                <span className="shrink-0 font-semibold tabular-nums text-slate-900">{r.value}{s.unit}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {s.source && <p className="mt-3 text-xs text-slate-500">{s.source}</p>}
+      </figure>
     );
   }
   return (

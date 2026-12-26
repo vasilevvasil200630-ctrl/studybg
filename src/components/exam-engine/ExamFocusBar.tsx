@@ -27,6 +27,8 @@ interface ExamFocusBarProps {
   soundMuted: boolean;
   onToggleSound: () => void;
   onSubmit: () => void;
+  /** Надпис на бутона, когато се предава само част от изпита */
+  submitLabel?: string;
   /** Потвърденият изход: изтрива прогреса и връща към списъка с варианти */
   onExit: () => void;
   /** Ако вариантът има лист с формули — отваря го */
@@ -43,6 +45,7 @@ export const ExamFocusBar: React.FC<ExamFocusBarProps> = ({
   soundMuted,
   onToggleSound,
   onSubmit,
+  submitLabel,
   onExit,
   onOpenFormulas,
 }) => {
@@ -111,12 +114,12 @@ export const ExamFocusBar: React.FC<ExamFocusBarProps> = ({
                 <button
                   type="button"
                   onClick={onSubmit}
-                  disabled={answeredCount === 0}
-                  title={answeredCount === 0 ? 'Отговори поне на една задача' : `Отговорени ${answeredCount} от ${totalCount}`}
+                  disabled={!submitLabel && answeredCount === 0}
+                  title={answeredCount === 0 && !submitLabel ? 'Отговори поне на една задача' : `Отговорени ${answeredCount} от ${totalCount}`}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-brand-sapphire px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-sapphire-dark disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
                 >
                   <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                  Предай
+                  {submitLabel ?? 'Предай'}
                 </button>
               </>
             )}

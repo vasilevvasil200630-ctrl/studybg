@@ -1,5 +1,5 @@
 import { DZI_SCALE } from '../lib/monGradeScale';
-import type { ExamPaper } from '../lib/examPaperScoring';
+import { withTimedParts, type ExamPaper } from '../lib/examPaperScoring';
 import { NVO10_MATH_2026 } from './officialPapers/nvo10Math2026';
 import { NVO10_MATH_2025 } from './officialPapers/nvo10Math2025';
 import { NVO10_MATH_2024 } from './officialPapers/nvo10Math2024';
@@ -34,6 +34,12 @@ import { DIPPK_PAPERS } from './dippkPapers';
 import { NVO10_INTEGRATED_2027_PAPERS } from './nvo10Integrated2027';
 import { DZI_BEL_PRACTICE_2, DZI_MATH_PRACTICE_1, DZI_MATH_PRACTICE_2 } from './dziBelAndMathPractice';
 
+// Времето на частите, както е разписано в самите изпитни варианти на МОН
+const BEL_PARTS = [{ label: 'Част 1', minutes: 60, prefix: 'part1' }, { label: 'Част 2', minutes: 60, prefix: 'part2' }, { label: 'Част 3', minutes: 120, prefix: 'part3' }];
+const MATH_PARTS = [{ label: 'Част 1', minutes: 90, prefix: 'part1' }, { label: 'Част 2', minutes: 150, prefix: 'part2' }];
+const BEL_MODULES = [{ label: 'Модул 1', minutes: 60, prefix: 'module1' }, { label: 'Модул 2', minutes: 60, prefix: 'module2' }, { label: 'Модул 3', minutes: 120, prefix: 'module3' }];
+const MATH_MODULES = [{ label: 'Модул 1', minutes: 90, prefix: 'module1' }, { label: 'Модул 2', minutes: 150, prefix: 'module2' }];
+
 /**
  * Пълни изпитни варианти за симулатора.
  *
@@ -61,18 +67,18 @@ export const EXAM_PAPERS: ExamPaper[] = [
   NVO10_BEL_2023,
   NVO10_BEL_2022,
   NVO10_BEL_2021,
-  DZI_MATH_2026,
-  DZI_MATH_2025,
-  DZI_MATH_2024,
-  DZI_MATH_2023,
-  DZI_MATH_2022,
-  DZI_MATH_2021,
-  DZI_BEL_2026,
-  DZI_BEL_2025,
-  DZI_BEL_2024,
-  DZI_BEL_2023,
-  DZI_BEL_2022,
-  DZI_BEL_2021,
+  withTimedParts(DZI_MATH_2026, MATH_PARTS),
+  withTimedParts(DZI_MATH_2025, MATH_PARTS),
+  withTimedParts(DZI_MATH_2024, MATH_PARTS),
+  withTimedParts(DZI_MATH_2023, MATH_PARTS),
+  withTimedParts(DZI_MATH_2022, MATH_PARTS),
+  withTimedParts(DZI_MATH_2021, MATH_MODULES),
+  withTimedParts(DZI_BEL_2026, BEL_PARTS),
+  withTimedParts(DZI_BEL_2025, BEL_PARTS),
+  withTimedParts(DZI_BEL_2024, BEL_PARTS),
+  withTimedParts(DZI_BEL_2023, BEL_PARTS),
+  withTimedParts(DZI_BEL_2022, BEL_PARTS),
+  withTimedParts(DZI_BEL_2021, BEL_MODULES),
   ...NVO10_INTEGRATED_2027_PAPERS,
   ...DZI_PROFILE_PAPERS,
   DZI_BEL_PRACTICE_2,

@@ -118,9 +118,9 @@ export default defineConfig({
             return 'mon-lessons-runtime';
           }
           // Нови уроци: 5.–7. клас (g5Math…), другите чужди езици (frA1, esB1, ruA1, itaA1), ПП езици (proEnB1), професии (vocSoftware)
-          const added = /src\/data\/monLessons\/(g[567]|fr|es|ru|ita|pro|voc)[A-Z]/.exec(id);
+          const added = /src\/data\/monLessons\/(g[567]|fr|es|ru|ita|pro(?:En|De)|voc)[A-Z]/.exec(id);
           if (added) {
-            return `mon-lessons-${added[1]}`;
+            return `mon-lessons-${added[1].toLowerCase()}`;
           }
           if (id.includes('src/data/monLessons/pp')) {
             if (/ppMath/.test(id)) {

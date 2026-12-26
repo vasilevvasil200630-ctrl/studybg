@@ -3,6 +3,8 @@ import { MON_LESSONS_PRO_EN_B2_A } from './proEnB2A';
 import { MON_LESSONS_PRO_EN_B2_B } from './proEnB2B';
 import { MON_LESSONS_PRO_DE_B2_A } from './proDeB2A';
 import { MON_LESSONS_PRO_DE_B2_B } from './proDeB2B';
+import { MON_LESSONS_PRO_EN_B1_A } from './proEnB1A';
+import { MON_LESSONS_PRO_EN_B1_B } from './proEnB1B';
 
 // Уроци: френски, испански, руски, италиански и профилирана подготовка по английски и немски. Всеки нов файл с уроци се добавя тук; темите са в monCurriculum/plannedPrograms.ts.
 export const MON_LESSONS_GROUP_LANG_MORE: LessonData[] = [
@@ -10,4 +12,6 @@ export const MON_LESSONS_GROUP_LANG_MORE: LessonData[] = [
   ...MON_LESSONS_PRO_EN_B2_B,
   ...MON_LESSONS_PRO_DE_B2_A,
   ...MON_LESSONS_PRO_DE_B2_B,
+  ...MON_LESSONS_PRO_EN_B1_A,
+  ...MON_LESSONS_PRO_EN_B1_B,
 ];

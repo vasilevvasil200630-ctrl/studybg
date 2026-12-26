@@ -1,4 +1,5 @@
 import type { LessonData, GradeLevel, SubjectName, NotebookCheckItem } from '../types';
+import { buildTopicIndex, orderLessons } from '../lib/lessonOrder';
 
 export const GRADES_LIST: GradeLevel[] = [
   'Всички класове',
@@ -1122,66 +1123,13 @@ function ensureNotebookChecklist(rawLesson: LessonData): LessonData {
   };
 }
 
-// Подреждаме учебната база интердисциплинарно (Round-Robin по предмети),
-// така че началната страница, тренажорът на живо и каталогът да представят
-// балансирано всички 14 предмета, без да се зацикля върху една-единствена тема.
-const SUBJECT_ROTATION_ORDER: string[] = [
-  'Български език и литература',
-  'Математика',
-  'Информатика, ИТ и Програмиране',
-  'Биология и ЗО',
-  'Физика и астрономия',
-  'Химия и ООС',
-  'Икономика, Бизнес и Предприемачество',
-  'Професионални специалности и Инженерство',
-  'География и икономика',
-  'Гражданско образование и философия',
-  'Английски език',
-  'Чужди езици (Немски, Френски, Испански)',
-  'История и цивилизации',
-  'Изкуства и музика'
-];
-
-function buildInterleavedCurriculum(allLessons: LessonData[]): LessonData[] {
-  const buckets = new Map<string, LessonData[]>();
-  for (const subj of SUBJECT_ROTATION_ORDER) {
-    buckets.set(subj, []);
-  }
-  const otherBucket: LessonData[] = [];
-
-  for (const lesson of allLessons) {
-    const bucket = buckets.get(lesson.subject);
-    if (bucket) {
-      bucket.push(lesson);
-    } else {
-      otherBucket.push(lesson);
-    }
-  }
-
-  const interleaved: LessonData[] = [];
-  let addedInPass = true;
-  let roundIndex = 0;
-
-  while (addedInPass) {
-    addedInPass = false;
-    for (const subj of SUBJECT_ROTATION_ORDER) {
-      const list = buckets.get(subj)!;
-      if (roundIndex < list.length) {
-        interleaved.push(list[roundIndex]);
-        addedInPass = true;
-      }
-    }
-    roundIndex++;
-  }
-
-  return [...interleaved, ...otherBucket];
-}
-
 // 115 авторски и интегративни урока + 1432 урока по всички теми от каталога на МОН (src/data/monLessons)
 export const TOTAL_CURRICULUM_LESSONS_COUNT = 1547;
 
-export const CURRICULUM_LESSONS: LessonData[] = buildInterleavedCurriculum(
-  CORE_CURRICULUM_LESSONS.map(ensureNotebookChecklist)
+// Базовият пакет се подрежда само по клас и предмет; местата по програмата идват с пълния каталог
+export const CURRICULUM_LESSONS: LessonData[] = orderLessons(
+  CORE_CURRICULUM_LESSONS.map(ensureNotebookChecklist),
+  new Map()
 );
 
 let cachedFullCurriculum: LessonData[] | null = null;
@@ -1210,13 +1158,21 @@ export async function loadFullCurriculumLessons(): Promise<LessonData[]> {
     import('./monLessons/groupLang'),
     import('./monLessons/groupPpStem'),
     import('./monLessons/groupPpHum'),
-  ]).then(([corePack, part1A, part1B, part2, part3, vocEng, oopStem, oopHum, lang, ppStem, ppHum]) => {
+    import('./monLessons/groupJunior'),
+    import('./monLessons/groupLangMore'),
+    import('./monLessons/groupVocational'),
+    import('./monCurriculum/catalog.generated'),
+    import('./monCurriculum/plannedPrograms'),
+  ]).then(([corePack, part1A, part1B, part2, part3, vocEng, oopStem, oopHum, lang, ppStem, ppHum, junior, langMore, vocational, catalog, planned]) => {
     const fullRaw: LessonData[] = [
       ...oopStem.MON_LESSONS_GROUP_OOP_STEM,
       ...oopHum.MON_LESSONS_GROUP_OOP_HUM,
       ...lang.MON_LESSONS_GROUP_LANG,
       ...ppStem.MON_LESSONS_GROUP_PP_STEM,
       ...ppHum.MON_LESSONS_GROUP_PP_HUM,
+      ...junior.MON_LESSONS_GROUP_JUNIOR,
+      ...langMore.MON_LESSONS_GROUP_LANG_MORE,
+      ...vocational.VOCATIONAL_LESSONS_GROUP,
       ...part1A.EXTRA_CURRICULUM_LESSONS,
       ...part1B.EXTRA_CURRICULUM_LESSONS_PART1B,
       ...part2.EXTRA_CURRICULUM_LESSONS_PART2,
@@ -1225,7 +1181,10 @@ export async function loadFullCurriculumLessons(): Promise<LessonData[]> {
       ...CORE_CURRICULUM_LESSONS,
       ...corePack.CORE_CURRICULUM_PACK
     ].map(ensureNotebookChecklist);
-    cachedFullCurriculum = buildInterleavedCurriculum(fullRaw);
+    cachedFullCurriculum = orderLessons(
+      fullRaw,
+      buildTopicIndex([...planned.PLANNED_PROGRAMS, ...catalog.MON_PROGRAMS], planned.LEGACY_LESSON_TOPICS)
+    );
     return cachedFullCurriculum;
   }).catch((err: unknown) => {
     // Не кешираме неуспеха — следващото извикване опитва отново (напр. след връщане онлайн)

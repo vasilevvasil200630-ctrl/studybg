@@ -151,7 +151,7 @@ export function getStudyPageMeta(tab: AppNavTab, totalLessons: number): PageMeta
     case 'catalog':
       return { title: 'Всички уроци', description: `Всички ${totalLessons} урока по програмите на МОН за гимназиален етап и ДЗИ.` };
     case 'simulator':
-      return { title: 'Изпитен симулатор', description: 'Изпит по текущия урок или пълен 100-точков вариант на МОН за ДЗИ и ДИППК — с таймер, ключ и точки.' };
+      return { title: 'Изпитен симулатор', description: 'Матурите и изпитите по професия в истинския им формат: задачи, точки, време и ключ.' };
     case 'generator':
       return { title: 'Контролни за печат', description: 'Варианти А и Б по избран урок и изпитни билети за ДИППК, готови за принтиране.' };
     default:

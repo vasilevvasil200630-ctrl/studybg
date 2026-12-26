@@ -23,6 +23,8 @@ interface ExamFocusBarProps {
   timed?: boolean;
   submitted: boolean;
   answeredCount: number;
+  /** Празна част може да се предаде, когато преди нея има решени части */
+  allowEmpty?: boolean;
   totalCount: number;
   soundMuted: boolean;
   onToggleSound: () => void;
@@ -41,6 +43,7 @@ export const ExamFocusBar: React.FC<ExamFocusBarProps> = ({
   timed = true,
   submitted,
   answeredCount,
+  allowEmpty = false,
   totalCount,
   soundMuted,
   onToggleSound,
@@ -114,8 +117,8 @@ export const ExamFocusBar: React.FC<ExamFocusBarProps> = ({
                 <button
                   type="button"
                   onClick={onSubmit}
-                  disabled={!submitLabel && answeredCount === 0}
-                  title={answeredCount === 0 && !submitLabel ? 'Отговори поне на една задача' : `Отговорени ${answeredCount} от ${totalCount}`}
+                  disabled={!allowEmpty && answeredCount === 0}
+                  title={answeredCount === 0 && !allowEmpty ? 'Отговори поне на една задача' : `Отговорени ${answeredCount} от ${totalCount}`}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-brand-sapphire px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-sapphire-dark disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
                 >
                   <Send className="h-3.5 w-3.5" aria-hidden="true" />

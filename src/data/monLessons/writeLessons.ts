@@ -1,11 +1,11 @@
 import type { LessonData } from '../../types';
 
-type LessonBase = Pick<LessonData, 'subject' | 'grade' | 'sourceType'> & Partial<Pick<LessonData, 'examType'>>;
+type LessonBase = Pick<LessonData, 'subject' | 'grade' | 'sourceType'> & Partial<Pick<LessonData, 'examType' | 'audience'>>;
 
 /** Урок в кратък, четим запис — `writeLessons` го превръща в пълен `LessonData`. */
 export interface LessonDraft {
   id: string;
-  /** Номерът на темата в програмата, напр. 'm1:1.3' → `<programId>:m1:1.3`; масив, ако урокът покрива няколко теми */
+  /** Номерът на темата в програмата, напр. 'm1:1.3' → `<programId>:m1:1.3`; масив, ако урокът покрива няколко теми; [] само за уроците по професии */
   topic: string | string[];
   title: string;
   /** Какво казва програмата за темата */

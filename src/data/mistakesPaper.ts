@@ -20,10 +20,18 @@ export const sourcePaperTitle = (questionId: string): string | null => SOURCE.ge
 /** Най-новите варианти първи; официалните преди тренировъчните */
 const byRecency = (a: ExamPaper, b: ExamPaper) => (b.year ?? 0) - (a.year ?? 0) || (a.kind === 'official' ? -1 : b.kind === 'official' ? 1 : 0);
 
-export function buildMistakesPaper(questionIds: readonly string[]): ExamPaper | null {
-  const wanted = new Set(questionIds.filter((id) => SOURCE.has(id)));
+/**
+ * generated са генерираните варианти, от които има грешки: те не са в EXAM_PAPERS, а се съставят наново по номера си.
+ * Когато банките със задачи пораснат, същият номер може да даде друга задача — savedPrompts пази условието от грешката
+ * и такава задача се пропуска, вместо ученикът да получи различна.
+ */
+export function buildMistakesPaper(questionIds: readonly string[], generated: readonly ExamPaper[] = [], savedPrompts: ReadonlyMap<string, string> = new Map()): ExamPaper | null {
+  const isSameTask = (q: PaperQuestion) => (savedPrompts.get(q.id) ?? q.prompt) === q.prompt;
+  const sourceOf = new Map<string, ExamPaper>(generated.flatMap((p) => p.sections.flatMap((s) => s.questions.filter(isSameTask).map((q) => [q.id, p] as const))));
+  for (const id of questionIds) { const known = SOURCE.get(id); if (known) sourceOf.set(id, known.paper); }
+  const wanted = new Set(questionIds.filter((id) => sourceOf.has(id)));
   if (wanted.size === 0) return null;
-  const papers = [...new Set([...wanted].map((id) => SOURCE.get(id)!.paper))].sort(byRecency);
+  const papers = [...new Set([...wanted].map((id) => sourceOf.get(id)!))].sort(byRecency);
   const sections = collectSections(papers, (q) => wanted.has(q.id), (paper) => ({ id: paper.id, title: paper.title }));
   const subjects = [...new Set(papers.map((p) => p.subject))];
   const sheets = [...new Set(papers.map((p) => p.formulaSheet))];

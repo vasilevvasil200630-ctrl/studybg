@@ -65,6 +65,8 @@ interface QuestionNavigatorProps {
   submitted: boolean;
   onSubmit: () => void;
   submitLabel?: string;
+  /** Празна част може да се предаде, когато преди нея има решени части */
+  allowEmpty?: boolean;
 }
 
 export const QuestionNavigator: React.FC<QuestionNavigatorProps> = ({
@@ -73,6 +75,7 @@ export const QuestionNavigator: React.FC<QuestionNavigatorProps> = ({
   submitted,
   onSubmit,
   submitLabel = 'Предай изпита',
+  allowEmpty = false,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const total = questions.length;
@@ -155,7 +158,7 @@ export const QuestionNavigator: React.FC<QuestionNavigatorProps> = ({
           <button
             type="button"
             onClick={onSubmit}
-            disabled={answered === 0}
+            disabled={!allowEmpty && answered === 0}
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-brand-sapphire px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-sapphire-dark disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
@@ -220,7 +223,7 @@ export const QuestionNavigator: React.FC<QuestionNavigatorProps> = ({
                   setDrawerOpen(false);
                   onSubmit();
                 }}
-                disabled={answered === 0}
+                disabled={!allowEmpty && answered === 0}
                 className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-brand-sapphire py-3 text-sm font-semibold text-white disabled:opacity-50"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />

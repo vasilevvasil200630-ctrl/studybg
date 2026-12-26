@@ -7,6 +7,7 @@ import {
   programTopics,
   type MonProgram,
 } from '../src/data/monCurriculum';
+import { plannedTopicIds } from '../src/data/monCurriculum/plannedPrograms';
 import { lessonGradeNumbers, programCoverage, titlesMatch } from '../src/data/monCurriculum/lessonCoverage';
 import type { LessonData } from '../src/types';
 
@@ -106,7 +107,7 @@ describe('уроци, написани по темите на МОН', () => {
   it('всеки урок сочи към съществуваща тема, а програмите с написани уроци са покрити изцяло', async () => {
     const { MON_LESSONS } = await import('../src/data/monLessons');
     const programs = await loadMonCatalog();
-    const topicIds = new Set(programs.flatMap((p) => p.modules.flatMap((m) => m.topics.map((t) => t.id))));
+    const topicIds = new Set([...programs.flatMap((p) => p.modules.flatMap((m) => m.topics.map((t) => t.id))), ...plannedTopicIds()]);
     for (const lesson of MON_LESSONS) {
       expect(lesson.monTopicIds?.length, lesson.id).toBeGreaterThan(0);
       for (const id of lesson.monTopicIds ?? []) expect(topicIds.has(id), `${lesson.id} → ${id}`).toBe(true);

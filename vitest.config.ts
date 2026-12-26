@@ -1,0 +1,5 @@
+import { defineConfig, mergeConfig } from 'vitest/config';
+import viteConfig from './vite.config';
+
+// Много тестове зареждат всички уроци наведнъж; при паралелно пускане 5 секунди не стигат
+export default mergeConfig(viteConfig, defineConfig({ test: { testTimeout: 30_000, hookTimeout: 60_000 } }));

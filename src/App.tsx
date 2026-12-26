@@ -33,6 +33,7 @@ const FlashcardsView = lazy(() => import('./components/FlashcardsView').then(m =
 const QuizView = lazy(() => import('./components/QuizView').then(m => ({ default: m.QuizView })));
 const SubjectCatalog = lazy(() => import('./components/SubjectCatalog').then(m => ({ default: m.SubjectCatalog })));
 const SmartScan = lazy(() => import('./components/SmartScan').then(m => ({ default: m.SmartScan })));
+const LessonTopicNav = lazy(() => import('./components/LessonTopicNav').then(m => ({ default: m.LessonTopicNav })));
 const QuickLessonSwitcherModal = lazy(() => import('./components/QuickLessonSwitcherModal').then(m => ({ default: m.QuickLessonSwitcherModal })));
 const MonFormulaSheetsModal = lazy(() => import('./components/MonFormulaSheetsModal').then(m => ({ default: m.MonFormulaSheetsModal })));
 const HistoricalCasesView = lazy(() => import('./components/HistoricalCasesView').then(m => ({ default: m.HistoricalCasesView })));
@@ -176,6 +177,7 @@ export function App() {
   const [isQuickLessonModalOpen, setIsQuickLessonModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(() => hasOAuthCallbackErrorInUrl());
   const [practiceQuestions, setPracticeQuestions] = useState<QuizQuestion[] | null>(null);
+  const showTopicNav = activeTab === 'summary' || activeTab === 'flashcards' || (activeTab === 'quiz' && !practiceQuestions);
   const [practiceRun, setPracticeRun] = useState(0);
 
   const pendingLessonIdRef = useRef<string | null>(null);
@@ -824,6 +826,10 @@ export function App() {
                       />
                     )}
 
+                    {showTopicNav && (
+                      <LessonTopicNav placement="top" lessons={lessons} lessonId={currentLesson.id} onSelectLesson={(l) => handleLessonSelected(l, activeTab)} />
+                    )}
+
                     {activeTab === 'summary' && (
                       <SummaryView
                         lesson={currentLesson}
@@ -839,6 +845,7 @@ export function App() {
                     {activeTab === 'flashcards' && (
                       <FlashcardsView
                         flashcards={currentLesson.flashcards}
+                        lessonId={currentLesson.id}
                         allLessons={lessons}
                         onProceedToQuiz={() => handleNavigateStudyTab('quiz')}
                         onNavigateTab={handleNavigateStudyTab}
@@ -858,13 +865,14 @@ export function App() {
                       />
                     )}
 
+                    {showTopicNav && (
+                      <LessonTopicNav placement="bottom" lessons={lessons} lessonId={currentLesson.id} onSelectLesson={(l) => handleLessonSelected(l, activeTab)} />
+                    )}
+
                     {activeTab === 'simulator' && (
                       <ExamSimulatorView
                         currentLesson={currentLesson}
-                        allLessons={lessons}
-                        onSelectLesson={(l) => handleLessonSelected(l, 'simulator')}
                         onOpenErrorBank={() => handleNavigateStudyTab('errorbank')}
-                        onRecordError={handleRecordError}
                       />
                     )}
 

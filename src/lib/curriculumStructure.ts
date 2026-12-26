@@ -1,4 +1,5 @@
 import type { LessonData, LessonSubject } from '../types';
+import { lessonPlace } from './lessonOrder';
 import { MON_TOPIC_HIERARCHY, type MonTopicHierarchyEntry } from '../data/monCurriculum/topicHierarchy';
 
 export type HighSchoolProfileFilterId =
@@ -211,11 +212,19 @@ export function resolveMonHierarchy(lesson: LessonData): MonTopicHierarchyEntry 
   return null;
 }
 
+/** Урок по програма извън каталога за 8.–12. клас (5.–7. клас, френски, испански…): мястото идва от общия ред */
+function plannedPlace(lesson: LessonData) {
+  const place = lessonPlace(lesson.id);
+  return place && place.section < 2 ? place : null;
+}
+
 export function inferLessonPreparationSection(lesson: LessonData): Exclude<PreparationSectionId, 'all'> {
   const monEntry = resolveMonHierarchy(lesson);
   if (monEntry && (monEntry.sectionId === 'section-a' || monEntry.sectionId === 'section-b' || monEntry.sectionId === 'section-c')) {
     return monEntry.sectionId;
   }
+  const placed = plannedPlace(lesson);
+  if (placed) return placed.section === 1 ? 'section-b' : 'section-a';
 
   if (
     lesson.subject === 'Професионални специалности и Инженерство' ||
@@ -247,6 +256,8 @@ export function extractThematicDomain(lesson: LessonData): string {
   if (monEntry) {
     return monEntry.domainTitle;
   }
+  const placed = plannedPlace(lesson);
+  if (placed) return placed.groupLabel;
 
   const sectionId = inferLessonPreparationSection(lesson);
   if (sectionId === 'section-c') {
@@ -333,7 +344,7 @@ export function matchesLessonGradeFilter(lesson: LessonData, selectedGrade: stri
     return monEntry.grades.includes(targetGrade);
   }
 
-  const lessonGrades = parseGradeNumbersFromLabel(lesson.grade);
+  const lessonGrades = plannedPlace(lesson)?.grades ?? parseGradeNumbersFromLabel(lesson.grade);
   return lessonGrades.includes(targetGrade);
 }
 
@@ -397,7 +408,7 @@ export function matchesHighSchoolProfile(lesson: LessonData, profileId: HighScho
 export function getLessonAcademicMetadata(lesson: LessonData): LessonAcademicMetadata {
   const monEntry = resolveMonHierarchy(lesson);
   const sectionId = inferLessonPreparationSection(lesson);
-  const grades = monEntry ? [...monEntry.grades] : parseGradeNumbersFromLabel(lesson.grade);
+  const grades = [...(monEntry?.grades ?? plannedPlace(lesson)?.grades ?? parseGradeNumbersFromLabel(lesson.grade))];
   const isJunior = grades.length > 0 && grades.every((g) => g <= 7);
   const isStage2 = monEntry
     ? monEntry.stageId === 'stage-2'

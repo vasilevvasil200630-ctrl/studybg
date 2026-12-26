@@ -28,6 +28,7 @@ import { FormulaSheetPanel } from './FormulaSheetPanel';
 import { topicBreakdown, topicPercent, type TopicKey, type TopicScore } from '../../data/examTopics';
 import { FORMULA_SHEETS } from '../../data/formulaSheets';
 import { FIGURES } from './figures';
+import { ListeningPlayer } from './ListeningPlayer';
 import { MathText } from './MathText';
 import { QuestionNavigator, type QuestionItemStatus } from './QuestionNavigator';
 import { Scratchpad } from './Scratchpad';
@@ -437,6 +438,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
         timed={timerOn}
         submitted={submitted}
         answeredCount={answeredCount}
+        allowEmpty={!!inParts}
         totalCount={visibleQuestions.length}
         submitLabel={isLastPart ? undefined : `Предай ${parts![partIndex].label.toLowerCase()}`}
         soundMuted={soundMuted}
@@ -603,7 +605,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ paper, onExit, onPractic
         </div>
 
         <div className="xl:sticky xl:top-36 xl:self-start">
-          <QuestionNavigator questions={navQuestions} targetIdPrefix={Q_ID_PREFIX} submitted={submitted} onSubmit={requestSubmit} submitLabel={isLastPart ? undefined : `Предай ${parts![partIndex].label.toLowerCase()}`} />
+          <QuestionNavigator allowEmpty={!!inParts} questions={navQuestions} targetIdPrefix={Q_ID_PREFIX} submitted={submitted} onSubmit={requestSubmit} submitLabel={isLastPart ? undefined : `Предай ${parts![partIndex].label.toLowerCase()}`} />
         </div>
       </div>
     </div>
@@ -937,7 +939,8 @@ const TopicAnalysis: React.FC<{ topics: TopicScore[]; practiceTopics: TopicKey[]
 /* Онагледяване: чертеж или таблица                                   */
 /* ------------------------------------------------------------------ */
 
-const StimulusView: React.FC<{ s: Stimulus }> = ({ s }) => {
+const StimulusView: React.FC<{ s: Stimulus; submitted: boolean }> = ({ s, submitted }) => {
+  if (s.kind === 'audio') return <ListeningPlayer s={s} submitted={submitted} />;
   if (s.kind === 'figure') {
     const Figure = FIGURES[s.figureId];
     if (!Figure) return null;
@@ -1254,7 +1257,7 @@ const QuestionCard = memo(function QuestionCard({ q, answers, scores, draft, fla
         <MathText text={q.prompt} />
       </p>
 
-      {q.stimulus?.map((s, i) => <StimulusView key={i} s={s} />)}
+      {q.stimulus?.map((s, i) => <StimulusView key={i} s={s} submitted={submitted} />)}
 
       {q.kind === 'choice' && (
         <fieldset aria-labelledby={promptId} className="mt-4 grid gap-2.5 sm:grid-cols-2">

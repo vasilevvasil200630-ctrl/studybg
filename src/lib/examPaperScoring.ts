@@ -29,7 +29,9 @@ export type Stimulus =
       source?: string;
     }
   /** Стълбовидна диаграма с проценти (Текст 2 в ДЗИ по БЕЛ) */
-  | { kind: 'bars'; title: string; unit: string; rows: { label: string; value: number }[]; source?: string };
+  | { kind: 'bars'; title: string; unit: string; rows: { label: string; value: number }[]; source?: string }
+  /** Слушане с разбиране: текстът се чете от гласа на браузъра и се вижда чак след предаване */
+  | { kind: 'audio'; title: string; lang: string; text: string; plays: number };
 
 interface QuestionBase {
   id: string;

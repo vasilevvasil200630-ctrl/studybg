@@ -47,7 +47,7 @@ describe('генерираните профилирани матури', () => {
       seen.add(prompts.join());
     }
     expect(seen.size).toBe(120);
-  });
+  }, 30_000);
   it('един и същ номер дава един и същ вариант', () => {
     expect(generateProfileDzi('bio', 77, bank)).toEqual(generateProfileDzi('bio', 77, bank));
   });

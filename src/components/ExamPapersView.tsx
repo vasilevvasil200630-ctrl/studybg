@@ -29,6 +29,13 @@ const EXAM_ORDER: ExamPaper['exam'][] = ['НВО 10', 'ДЗИ', 'ДИППК'];
 const byRelevance = (a: ExamPaper, b: ExamPaper) =>
   (a.kind === b.kind ? 0 : a.kind === 'official' ? -1 : 1) || (b.year ?? 0) - (a.year ?? 0);
 
+/**
+ * Тренировъчните варианти за ДЗИ и ДИППК от времето преди генератора са с друг брой задачи от истинския
+ * изпит. Остават банка за задачи и история, но не се предлагат като изпит. Старият НВО вариант — също.
+ */
+const OUTDATED = /^practice-(?:dzi|dippk)-|^practice-nvo10-(?!.*2027)/;
+const LISTED_PAPERS = EXAM_PAPERS.filter((p) => !OUTDATED.test(p.id));
+
 const ALL_PAPERS: ExamPaper[] = [...EXAM_PAPERS, ...TOPIC_PAPERS];
 
 const fmtScore = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','));
@@ -84,7 +91,7 @@ const topicAreaFor = (exam: ExamPaper['exam'], subject: string): TopicArea | nul
   return entry && TOPIC_PAPERS.some((p) => p.exam === exam && p.subject === subject) ? (entry[0] as TopicArea) : null;
 };
 
-export const ExamPapersView: React.FC<{ onOpenErrorBank?: () => void }> = ({ onOpenErrorBank }) => {
+export const ExamPapersView: React.FC<{ onOpenErrorBank?: () => void; onOpenGenerator: () => void }> = ({ onOpenErrorBank, onOpenGenerator }) => {
   const [paperId, setPaperId] = useState<string | null>(null);
   const [customPaper, setCustomPaper] = useState<ExamPaper | null>(null);
   const [filter, setFilter] = useState<ExamFilter>('all');
@@ -119,7 +126,7 @@ export const ExamPapersView: React.FC<{ onOpenErrorBank?: () => void }> = ({ onO
   }, [allAttempts]);
 
   const recommendedPaper = useMemo(() => {
-    const pool = EXAM_PAPERS.filter((p) => p.kind !== 'sample' && (filter === 'all' || p.exam === filter));
+    const pool = LISTED_PAPERS.filter((p) => p.kind !== 'sample' && (filter === 'all' || p.exam === filter));
     // Първо търсим още нерешен вариант (с приоритет на актуалните 2026/2027 или тренировъчни)
     const unsolved = pool.find((p) => !bestByPaperId.has(p.id));
     if (unsolved) return { paper: unsolved, reason: 'Още нерешен вариант — отличен за следваща тренировка' };
@@ -185,17 +192,20 @@ export const ExamPapersView: React.FC<{ onOpenErrorBank?: () => void }> = ({ onO
     );
   }
 
-  const exams = EXAM_ORDER.filter((e) => EXAM_PAPERS.some((p) => p.exam === e));
+  const exams = EXAM_ORDER.filter((e) => LISTED_PAPERS.some((p) => p.exam === e));
   const shown = filter === 'all' ? exams : exams.filter((e) => e === filter);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h3 className="text-lg font-bold text-slate-900">Пълни изпитни варианти с ключ</h3>
+          <h3 className="text-lg font-bold text-slate-900">Официални варианти и тренировка по тема</h3>
           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
-            Решаваш цял вариант с таймер, както на изпита. Затворените задачи и кратките отговори се проверяват по ключа, а задачите
-            със свободен отговор оценяваш сам по критериите и еталона. Резултатът се записва в историята ти.
+            Вариантите на МОН от минали години и моделите за НВО 2027 г., с ключ. За ДЗИ и ДИППК по останалите предмети{' '}
+            <button type="button" onClick={onOpenGenerator} className="font-semibold text-brand-sapphire hover:underline">
+              състави нов вариант в истинския формат
+            </button>
+            .
           </p>
         </div>
         {allAttempts.length > 0 && (
@@ -215,7 +225,7 @@ export const ExamPapersView: React.FC<{ onOpenErrorBank?: () => void }> = ({ onO
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
               <Trophy className="h-4 w-4 text-brand-sapphire" aria-hidden="true" />
-              Решени варианти: <strong className="tabular-nums">{bestByPaperId.size}</strong> от {EXAM_PAPERS.length}
+              Решени варианти: <strong className="tabular-nums">{bestByPaperId.size}</strong> от {LISTED_PAPERS.length}
             </span>
             <span>
               Общо изпитни сесии: <strong className="tabular-nums">{allAttempts.length}</strong>
@@ -268,7 +278,7 @@ export const ExamPapersView: React.FC<{ onOpenErrorBank?: () => void }> = ({ onO
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Изпит">
           {(['all', ...exams] as ExamFilter[]).map((e) => {
-            const n = e === 'all' ? EXAM_PAPERS.length : EXAM_PAPERS.filter((p) => p.exam === e).length;
+            const n = e === 'all' ? LISTED_PAPERS.length : LISTED_PAPERS.filter((p) => p.exam === e).length;
             const active = filter === e;
             return (
               <button
@@ -335,9 +345,9 @@ export const ExamPapersView: React.FC<{ onOpenErrorBank?: () => void }> = ({ onO
       </div>
 
       {shown.map((exam) => {
-        const papers = EXAM_PAPERS.filter((p) => p.exam === exam && p.kind !== 'sample' && matchesFilters(p)).sort(byRelevance);
+        const papers = LISTED_PAPERS.filter((p) => p.exam === exam && p.kind !== 'sample' && matchesFilters(p)).sort(byRelevance);
         const subjects = [...new Set(papers.map((p) => p.subject))].sort((a, b) => subjectOrderIndex(a) - subjectOrderIndex(b));
-        const allSamples = EXAM_PAPERS.filter((p) => p.exam === exam && p.kind === 'sample' && matchesFilters(p));
+        const allSamples = LISTED_PAPERS.filter((p) => p.exam === exam && p.kind === 'sample' && matchesFilters(p));
         // Примерните набори по предмет с варианти (БЕЛ) са под вариантите му; другите — в „Другите предмети“
         const samples = allSamples.filter((p) => !subjects.includes(p.subject));
         const hasTopics = !searchQuery.trim() && statusFilter === 'all' && subjects.some((s) => topicAreaFor(exam, s) !== null);
@@ -348,7 +358,6 @@ export const ExamPapersView: React.FC<{ onOpenErrorBank?: () => void }> = ({ onO
               {exam}
             </h4>
             {exam === 'НВО 10' && !searchQuery.trim() && statusFilter === 'all' && <Nvo10FormatCard />}
-            {exam === 'ДИППК' && !searchQuery.trim() && statusFilter === 'all' && <DippkFormatCard />}
             {subjects.map((subject) => {
               const topicArea = !searchQuery.trim() && statusFilter === 'all' ? topicAreaFor(exam, subject) : null;
               return (
@@ -513,10 +522,10 @@ const CustomBlitzGenerator: React.FC<{ onLaunch: (paper: ExamPaper) => void }> =
     <details className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-sm font-bold text-slate-900 [&::-webkit-details-marker]:hidden">
         <span className="inline-flex items-center gap-2">
-          <span className="grid h-7 w-7 place-items-center rounded-lg bg-amber-100 text-amber-800">
+          <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-sapphire-tint text-brand-ink">
             <Zap className="h-4 w-4" aria-hidden="true" />
           </span>
-          Създай свой блиц-изпит (Персонализиран генератор за 20, 45 или 60 мин)
+          Кратка тренировка по предмет (20, 45 или 60 мин)
         </span>
         <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-sapphire">
           Настрой и генерирай
@@ -646,19 +655,6 @@ const PaperCard: React.FC<{
     </li>
   );
 };
-
-const DippkFormatCard: React.FC = () => (
-  <div className="rounded-2xl border border-slate-200 bg-white p-5">
-    <p className="text-base font-bold text-slate-900">
-      ДИППК (12. клас — СПК III степен): комплексен изпит по теория и практика на професията
-    </p>
-    <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">
-      Държавният изпит за придобиване на трета степен на професионална квалификация (Наредба № 1 на МОН) се провежда за 240 минути
-      върху 100 точки (Част 1: тест, Част 2: изчислителни и казусни задачи, Част 3: практическо дипломиращо задание по ДОС).
-      Прагът за успешно полагане е 50 точки (Среден 3,00).
-    </p>
-  </div>
-);
 
 /** Двата изпита в НВО 10 през 2027 г. — превключвател между математика и БЕЛ */
 const Nvo10FormatCard: React.FC = () => {

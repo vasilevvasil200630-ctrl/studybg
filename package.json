@@ -11,6 +11,8 @@
     "lint": "oxlint src --deny-warnings",
     "test": "vitest run",
     "check:data": "node scripts/check-data.mjs",
+    "lessons:missing": "node scripts/missing-lessons.mjs",
+    "lessons:sync-counts": "node scripts/sync-lesson-counts.mjs",
     "check:quizzes": "node scripts/check-quizzes.mjs",
     "preview": "vite preview",
     "sitemap": "node scripts/generate-sitemap.mjs"

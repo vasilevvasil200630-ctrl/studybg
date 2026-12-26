@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Search, X, BookOpen, GraduationCap, ChevronRight, Check, ExternalLink, CheckSquare, CheckCircle2, ChevronDown } from 'lucide-react';
-import type { LessonData } from '../types';
+import { LESSON_SUBJECTS, type LessonData } from '../types';
+import { isLessonForGrade, lessonPlace } from '../lib/lessonOrder';
 import type { AppNavTab } from './Navbar';
 import { NativeDialog } from './NativeDialog';
 import { studyProgressService } from '../services/studyProgressService';
@@ -15,6 +16,13 @@ const STAGE_OPTIONS: { id: StageFilter; label: string; badge?: string }[] = [
   { id: 'gymnasium89', label: '8.–9. клас', badge: 'Преговор' },
   { id: 'junior57', label: '5.–7. клас', badge: '5.–7. кл.' },
 ];
+
+const STAGE_GRADES: Record<Exclude<StageFilter, 'all'>, number[]> = {
+  dzi12: [11, 12],
+  nvo10: [10],
+  gymnasium89: [8, 9],
+  junior57: [5, 6, 7],
+};
 
 const INITIAL_MODAL_LIMIT = 60;
 
@@ -39,8 +47,8 @@ export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> =
   const [visibleLimit, setVisibleLimit] = useState<number>(INITIAL_MODAL_LIMIT);
 
   const subjects = useMemo(() => {
-    const list = Array.from(new Set(lessons.map((l) => l.subject)));
-    return ['Всички', ...list];
+    const present = new Set(lessons.map((l) => l.subject));
+    return ['Всички', ...LESSON_SUBJECTS.filter((s) => present.has(s))];
   }, [lessons]);
 
   const masteredSet = useMemo(
@@ -53,15 +61,7 @@ export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> =
     return lessons.filter((l) => {
       if (selectedSubject !== 'Всички' && l.subject !== selectedSubject) return false;
 
-      if (selectedStage === 'dzi12') {
-        if (!l.grade.includes('12') && !l.grade.includes('11') && !(Boolean(l.examType) && l.examType!.includes('ДЗИ'))) return false;
-      } else if (selectedStage === 'nvo10') {
-        if (!l.grade.includes('10') && !(Boolean(l.examType) && l.examType!.includes('10'))) return false;
-      } else if (selectedStage === 'gymnasium89') {
-        if (!l.grade.includes('8') && !l.grade.includes('9')) return false;
-      } else if (selectedStage === 'junior57') {
-        if (!l.grade.includes('5.') && !l.grade.includes('6.') && !l.grade.includes('7.')) return false;
-      }
+      if (selectedStage !== 'all' && !STAGE_GRADES[selectedStage].some((g) => isLessonForGrade(l, g))) return false;
 
       if (!query) return true;
       return (
@@ -94,7 +94,7 @@ export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> =
             </div>
             <div>
               <h3 id="quick-lesson-switcher-title" className="text-base font-bold text-slate-900">Бърза смяна на урок</h3>
-              <p className="text-xs text-slate-500">Пълен учебен каталог (8.–12. клас): ДЗИ 12, ДИППК и общообразователна подготовка ({totalCount} теми)</p>
+              <p className="text-xs text-slate-500">Уроците от 5. до 12. клас в реда на учебните програми ({totalCount} урока)</p>
             </div>
           </div>
 
@@ -182,13 +182,18 @@ export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> =
         <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2 divide-y divide-slate-100">
           {visibleLessons.length > 0 ? (
             <>
-              {visibleLessons.map((lesson) => {
+              {visibleLessons.map((lesson, i) => {
+                const place = lessonPlace(lesson.id);
+                const startsGroup = Boolean(place) && place!.groupKey !== (i > 0 ? lessonPlace(visibleLessons[i - 1].id)?.groupKey : undefined);
                 const isSelected = lesson.id === currentLessonId;
                 const isMastered = masteredSet.has(lesson.id);
 
                 return (
+                  <React.Fragment key={lesson.id}>
+                  {startsGroup && (
+                    <h4 className="px-3 pt-4 pb-1 text-sm font-bold text-slate-900">{place!.groupLabel}</h4>
+                  )}
                   <button
-                    key={lesson.id}
                     onClick={() => {
                       onSelectLesson(lesson);
                       onClose();
@@ -260,6 +265,7 @@ export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> =
                       )}
                     </div>
                   </button>
+                  </React.Fragment>
                 );
               })}
 
@@ -289,7 +295,7 @@ export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> =
 
         {/* Footer info */}
         <div className="p-3 border-t border-slate-200 bg-slate-50 text-center text-xs text-slate-500">
-          Показват се {Math.min(visibleLimit, filteredLessons.length)} от {filteredLessons.length} съвпадащи урока (общо {lessons.length} по МОН)
+          Показват се {Math.min(visibleLimit, filteredLessons.length)} от {filteredLessons.length} съвпадащи урока (общо {lessons.length})
         </div>
 
       </div>

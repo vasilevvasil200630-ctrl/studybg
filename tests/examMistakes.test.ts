@@ -126,3 +126,15 @@ describe('„Реши отново“ — набор от сгрешените �
     expect(buildMistakesPaper([])).toBeNull();
   });
 });
+
+describe('грешки от генерирани варианти', () => {
+  it('задачата се дава отново само ако условието ѝ е същото като при грешката', async () => {
+    const { generatedPapersFor, generateExam } = await import('../src/lib/examGenerator');
+    const variant = await generateExam('bel', 77);
+    const [first, second] = variant.sections[0].questions;
+    const papers = await generatedPapersFor([first.id, second.id]);
+    const saved = new Map([[first.id, first.prompt], [second.id, 'Друго условие от по-стара версия на банката']]);
+    const review = buildMistakesPaper([first.id, second.id], papers, saved)!;
+    expect(review.sections.flatMap((s) => s.questions.map((q) => q.id))).toEqual([first.id]);
+  });
+});

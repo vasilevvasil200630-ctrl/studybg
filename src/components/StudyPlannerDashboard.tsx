@@ -32,7 +32,9 @@ import { errorBankService } from '../services/errorBankService';
 import { AUTH_SYNC_EVENT, getCachedGoogleProfile, type GoogleUserProfile } from '../services/authService';
 import { LITERATURE_CANON } from '../data/literatureDatabase';
 import { GRAMMAR_QUESTIONS } from '../data/grammarDatabase';
-import type { LessonData } from '../types';
+import { LESSON_SUBJECTS, type LessonData, type LessonSubject } from '../types';
+import { isLessonForGrade } from '../lib/lessonOrder';
+import { loadStudentProfile } from '../lib/studentProfile';
 import type { AppNavTab } from './Navbar';
 import { ExcellenceCertificateModal } from './ExcellenceCertificateModal';
 import { PlannerExamResults } from './PlannerExamResults';
@@ -160,6 +162,8 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
   );
   const [checklistTab, setChecklistTab] = useState<'authors' | 'lessons'>('authors');
   const [visibleChecklistLessons, setVisibleChecklistLessons] = useState(INITIAL_CHECKLIST_LESSONS);
+  const [checklistGrade, setChecklistGrade] = useState<number>(() => loadStudentProfile()?.grade ?? 12);
+  const [checklistSubject, setChecklistSubject] = useState<LessonSubject>(LESSON_SUBJECTS[0]);
   const [isCertModalOpen, setIsCertModalOpen] = useState(false);
   const [isEmailPlanModalOpen, setIsEmailPlanModalOpen] = useState(false);
   const [showParentPortal, setShowParentPortal] = useState<boolean>(() => {
@@ -498,10 +502,17 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
 
   const weeklySchedule = getWeeklySchedule(progress.targetExam);
   const completedDaysCount = progress.completedWeeklyDays.length;
-  const visibleLessonsSlice = useMemo(
-    () => lessons.slice(0, visibleChecklistLessons),
-    [lessons, visibleChecklistLessons]
+  // Чеклистът върви по реда на програмата: класът на ученика, един предмет, темите една след друга
+  const checklistSubjects = useMemo(() => {
+    const present = new Set(lessons.filter((l) => isLessonForGrade(l, checklistGrade)).map((l) => l.subject));
+    return LESSON_SUBJECTS.filter((s) => present.has(s));
+  }, [lessons, checklistGrade]);
+  const activeChecklistSubject = checklistSubjects.find((s) => s === checklistSubject) ?? checklistSubjects[0];
+  const checklistLessons = useMemo(
+    () => lessons.filter((l) => l.subject === activeChecklistSubject && isLessonForGrade(l, checklistGrade)),
+    [lessons, activeChecklistSubject, checklistGrade]
   );
+  const visibleLessonsSlice = checklistLessons.slice(0, visibleChecklistLessons);
 
   if (showParentPortal) {
     return (
@@ -1072,6 +1083,38 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
           </div>
         ) : (
           <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <label className="text-xs font-semibold text-slate-700">
+                Клас
+                <select
+                  value={checklistGrade}
+                  onChange={(e) => {
+                    setChecklistGrade(Number(e.target.value));
+                    setVisibleChecklistLessons(INITIAL_CHECKLIST_LESSONS);
+                  }}
+                  className="mt-1 block w-full sm:w-32 min-h-11 px-3 rounded-xl bg-white border border-slate-300 text-sm text-slate-900"
+                >
+                  {[5, 6, 7, 8, 9, 10, 11, 12].map((g) => (
+                    <option key={g} value={g}>{g}. клас</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs font-semibold text-slate-700 min-w-0">
+                Предмет
+                <select
+                  value={activeChecklistSubject ?? ''}
+                  onChange={(e) => {
+                    setChecklistSubject(e.target.value as LessonSubject);
+                    setVisibleChecklistLessons(INITIAL_CHECKLIST_LESSONS);
+                  }}
+                  className="mt-1 block w-full sm:w-80 min-h-11 px-3 rounded-xl bg-white border border-slate-300 text-sm text-slate-900"
+                >
+                  {checklistSubjects.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {visibleLessonsSlice.map((lesson, idx) => {
                 const isMastered = masteredLessonSet.has(lesson.id);
@@ -1087,7 +1130,7 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
                     <div className="space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
-                          {lesson.subject.split(' ')[0]} • {lesson.grade.split(' ')[0]}
+                          Тема {idx + 1}
                         </span>
                         <button
                           onClick={() => handleToggleLesson(lesson.id)}
@@ -1117,18 +1160,18 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
               })}
             </div>
 
-            {lessons.length > visibleChecklistLessons && (
+            {checklistLessons.length > visibleChecklistLessons && (
               <div className="flex justify-center pt-2">
                 <button
                   type="button"
                   onClick={() =>
                     setVisibleChecklistLessons(prev =>
-                      Math.min(lessons.length, prev + CHECKLIST_LOAD_MORE_STEP)
+                      Math.min(checklistLessons.length, prev + CHECKLIST_LOAD_MORE_STEP)
                     )
                   }
                   className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-2xs transition-colors cursor-pointer"
                 >
-                  Покажи още конспекти ({visibleChecklistLessons} от {lessons.length})
+                  Покажи още конспекти ({visibleChecklistLessons} от {checklistLessons.length})
                 </button>
               </div>
             )}

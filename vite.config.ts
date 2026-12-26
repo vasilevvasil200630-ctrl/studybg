@@ -115,6 +115,11 @@ export default defineConfig({
           if (id.includes('src/data/monLessons/hydrateMonLessons') || id.includes('src/data/monLessons/writeLessons') || id.includes('src/data/monLessons/group')) {
             return 'mon-lessons-runtime';
           }
+          // Нови уроци: 5.–7. клас (g5Math…), другите чужди езици (frA1, esB1, ruA1, itaA1), ПП езици (proEnB1), професии (vocSoftware)
+          const added = /src\/data\/monLessons\/(g[567]|fr|es|ru|ita|pro|voc)[A-Z]/.exec(id);
+          if (added) {
+            return `mon-lessons-${added[1]}`;
+          }
           if (id.includes('src/data/monLessons/pp')) {
             if (/ppMath/.test(id)) {
               return 'mon-lessons-pp-math';

@@ -1,11 +1,11 @@
 /**
  * Режимът, в който да се отвори симулаторът при следващото влизане: бутон „Към изпитните варианти“
- * извън симулатора иска директно пълните варианти, а не изпита по урок. Пази се еднократно в sessionStorage.
+ * извън симулатора иска директно готовите варианти, а не нов вариант. Пази се еднократно в sessionStorage.
  */
 
 const KEY = 'studybg_simulator_next_mode';
 
-export type SimulatorMode = 'lesson' | 'papers';
+export type SimulatorMode = 'real' | 'papers';
 
 export function requestSimulatorMode(mode: SimulatorMode): void {
   try {
@@ -22,7 +22,7 @@ export function requestSimulatorMode(mode: SimulatorMode): void {
 export function peekSimulatorMode(fallback: SimulatorMode): SimulatorMode {
   try {
     const v = sessionStorage.getItem(KEY);
-    return v === 'papers' || v === 'lesson' ? v : fallback;
+    return v === 'papers' || v === 'real' ? v : fallback;
   } catch {
     return fallback;
   }

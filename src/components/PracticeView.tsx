@@ -5,6 +5,8 @@ import type { AppNavTab } from './Navbar';
 import { errorBankService } from '../services/errorBankService';
 import { studyProgressService } from '../services/studyProgressService';
 import { TOTAL_CURRICULUM_LESSONS_COUNT } from '../data/curriculumDatabase';
+import { interleaveBySubject, isLessonForGrade } from '../lib/lessonOrder';
+import { loadStudentProfile } from '../lib/studentProfile';
 
 interface PracticeViewProps {
   lessons: LessonData[];
@@ -53,11 +55,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ lessons, onNavigateT
   >('all');
 
   const allQuizPool = useMemo(() => {
-    // Поставяме уроците в разнообразен ред, като „Априлското въстание“ остава в края на опашката,
-    // за да може началният тренажор да стартира и върти въпроси от всички учебни предмети.
+    // Първо темите за класа на ученика (без профил — 12. клас), после останалите; предметите се редуват
+    const grade = loadStudentProfile()?.grade ?? 12;
     const orderedLessons = [
-      ...lessons.filter((l) => l.id !== 'history-april-uprising'),
-      ...lessons.filter((l) => l.id === 'history-april-uprising')
+      ...interleaveBySubject(lessons.filter((l) => isLessonForGrade(l, grade))),
+      ...interleaveBySubject(lessons.filter((l) => !isLessonForGrade(l, grade)))
     ];
 
     const filteredLessons = orderedLessons.filter((l) => {

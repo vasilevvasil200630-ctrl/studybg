@@ -35,6 +35,8 @@ import {
 
 interface FlashcardsViewProps {
   flashcards: Flashcard[];
+  /** Урокът на картите — новите карти за деня започват от него и следващите теми */
+  lessonId?: string;
   allLessons?: LessonData[];
   onProceedToQuiz: () => void;
   onNavigateTab?: (tab: AppNavTab) => void;
@@ -44,6 +46,7 @@ const LEITNER_BOXES: LeitnerBox[] = [1, 2, 3, 4, 5];
 
 export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
   flashcards,
+  lessonId,
   allLessons = [],
   onProceedToQuiz,
   onNavigateTab
@@ -74,8 +77,9 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
 
   const globalDueDeck = useMemo(() => {
     void leitnerTick;
-    return collectGlobalDueFlashcards(allLessons, flashcards);
-  }, [allLessons, flashcards, leitnerTick]);
+    const from = Math.max(0, allLessons.findIndex((l) => l.id === lessonId));
+    return collectGlobalDueFlashcards([...allLessons.slice(from), ...allLessons.slice(0, from)], flashcards);
+  }, [allLessons, flashcards, lessonId, leitnerTick]);
 
   // Update cards when lesson changes
   useEffect(() => {

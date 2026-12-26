@@ -4,7 +4,7 @@ import { SITE_SECTIONS, siteTargetKey, type SiteSection, type SiteTarget } from 
 
 interface SiteSectionsProps {
   onOpen: (to: SiteTarget) => void;
-  /** Брой до името на раздела, напр. { 'tab:catalog': 1706 } */
+  /** Брой до името на раздела, напр. { 'tab:catalog': 1714 } */
   counts?: Record<string, number>;
   /** Къде е ученикът сега — отбелязва се в менюто */
   currentKey?: string;

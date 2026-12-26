@@ -11,6 +11,8 @@ export default defineConfig({
   // Без 'GEMINI_': всяка такава променлива би се вградила публично в бъндъла
   envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
   build: {
+    // Шрифтовете остават отделни файлове: защитата на сайта (font-src 'self') блокира вградените.
+    assetsInlineLimit: (file: string) => (/\.(woff2?|ttf)$/.test(file) ? false : undefined),
     target: 'es2022',
     cssMinify: true,
     modulePreload: {

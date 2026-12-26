@@ -284,7 +284,7 @@ export const MON_LESSONS_FR_A2_11: LessonData[] = writeLessons(base, 'lang-fre-a
     cards: [
       ['Попълни правилно предлозите за връщане: „Mes amis reviennent ___ Suisse (f.), ___ Québec (m.), ___ Bruxelles (град) et ___ États-Unis (pl.).“', 'de Suisse, du Québec, de Bruxelles, des États-Unis.', 'Предлози'],
       ['Съгласувай правилно причастието в Plus-que-parfait: „Voici les photos que j’avais ___ (prendre) et la cathédrale que nous avions ___ (découvrir).“', 'prises (les photos — ж.р. мн.ч. пред avoir) / découverte (la cathédrale — ж.р. ед.ч. пред avoir).', 'Съгласуване'],
-      ['Защо пишем „Les élèves se sont rencontrées à Nice“ (с -es), но „Les élèves se sont envoyé des messages“ (без -es)?', 'При „rencontrer quelqu’un“ местоимението „se“ е пряко допълнение (съгласува се!), а при „envoyer quelque chose à quelqu’un“ прякото допълнение „des messages“ е след глагола (не се съгласува!).', 'Възвратни'],
+      ['Защо пишем „Les filles se sont rencontrées à Nice“ (с -es), но „Les filles se sont envoyé des messages“ (без -es)?', 'При „rencontrer quelqu’un“ местоимението „se“ е пряко допълнение (съгласува се!), а при „envoyer quelque chose à quelqu’un“ прякото допълнение „des messages“ е след глагола (не се съгласува!).', 'Възвратни'],
       ['На коя дата се отбелязва Международният ден на франкофонията и от коя година България е член на OIF?', 'На 20 март (le 20 mars); България е пълноправен член на Международната организация на франкофонията от 1993 г.', 'Франкофония'],
       ['Как се казва на френски „приемно семейство“, „ученически обмен“ и „културно наследство“?', 'la famille d’accueil / l’échange scolaire / le patrimoine culturel.', 'Лексика'],
       ['Кой канадски град и провинция са най-известният център на френския език в Северна Америка?', 'Провинция Квебек (le Québec) и градовете Квебек и Монреал (Montréal).', 'Франкофония'],
@@ -297,7 +297,7 @@ export const MON_LESSONS_FR_A2_11: LessonData[] = writeLessons(base, 'lang-fre-a
       ['На коя дата се отбелязва всяка година Международният ден на франкофонията (Journée internationale de la Francophonie)?', ['На 20 март', 'На 21 юни', 'На 14 юли', 'На 2 февруари'], 0, 'Международният ден на франкофонията се отбелязва на 20 март, докато 21 юни е Fête de la Musique, 14 юли — националният празник на Франция, а 2 февруари — La Chandeleur.'],
       ['В статия за ученически обмен четете: „Pendant son séjour à Montréal, Ivan a logé dans une famille d’accueil très chaleureuse.“ Какво означава „une famille d’accueil“?', ['Собственото семейство на ученика, което пътува с него.', 'Туристическо бюро, което продава билети за музеи.', 'Училищната администрация, която организира изпитите.', 'Приемно семейство, което посреща и настанява гостуващия ученик.'], 3, '„Une famille d’accueil“ е приемното семейство, при което ученикът живее по време на езиков или културен обмен.'],
     ],
-    ask: ['Кога при „venir de + Infinitiv“ конструкцията изразява току-що станало действие („Je viens d’arriver“)?', 'Кои три български града или традиции би представил на приемно семейство във Франция?', 'Как да напиша благодарствено писмо от 110 думи до приемно семейство след обмен?'],
+    ask: ['Кога при „venir de + Infinitif“ конструкцията изразява току-що станало действие („Je viens d’arriver“)?', 'Кои три български града или традиции би представил на приемно семейство във Франция?', 'Как да напиша благодарствено писмо от 110 думи до приемно семейство след обмен?'],
   },
   {
     id: 'mon-fr-a2-11-skills',
@@ -368,7 +368,7 @@ export const MON_LESSONS_FR_A2_11: LessonData[] = writeLessons(base, 'lang-fre-a
     formulas: [
       ['Participe / Gérondif', 'étant, ayant, sachant (3 изкл.) | неизм. с допълнение ↔ съгласувано прилагателно без допълнение'],
       ['Двойни местоимения', 'me / te / nous / vous + le / la / les ↔ le / la / les + lui / leur'],
-      ['Интонация (FR)', 'Общ въпрос & пред запетая: ↗ | Съобщение, заповед & W-въпрос (Où…?): ↘'],
+      ['Интонация (FR)', 'Общ въпрос & пред запетая: ↗ | Съобщение, заповед & въпрос с въпросителна дума (Où…?): ↘'],
       ['Топ изключения A2', 'des chefs-d’œuvre | sans stress | chaque élève | tout le monde sait | revenir de France'],
     ],
     notes: [
@@ -376,7 +376,7 @@ export const MON_LESSONS_FR_A2_11: LessonData[] = writeLessons(base, 'lang-fre-a
       ['Бърза самопроверка по 4-те глаголни капана', 'Гарантира точност при тестове и писмени текстове.', '1. étant/ayant/sachant; 2. enverrai/pourrai; 3. si+Présent vs quand+Futur; 4. COD пред avoir.'],
     ],
     cards: [
-      ['Подреди правилно двете местоимения: „Tu montres ces photos (les) à tes amis (leur) ?“ и „Il donne ce conseil (le) à nous (nous) ?“', 'Oui, je les leur montre. / Oui, il nous le donne.', 'Две местоимения'],
+      ['Подреди правилно двете местоимения: „Tu montres ces photos (les) à tes amis (leur) ?“ и „Il vous donne ce conseil (le) ?“', 'Oui, je les leur montre. / Oui, il nous le donne.', 'Две местоимения'],
       ['Каква интонация (↗ или ↘) има в първата и във втората част на изречението „En travaillant régulièrement, on réussit facilement.“?', 'Възходяща (↗) в края на първата група пред запетаята (régulièrement ↗) и спадаща (↘) в края на изречението (facilement ↘).', 'Интонация'],
       ['Поправи трите грешки в: „Des chef-d’œuvres fascinant que nous avons découvertes sans la difficulté.“', 'Des chefs-d’œuvre fascinants que nous avons découverts sans difficulté. (chefs-d’œuvre = м.р. мн.ч. → fascinants, découverts; sans difficulté — без член!)', 'Диагностика'],
       ['Защо пишем „Elles se sont dit bonjour“ (без -es), а „Elles se sont rencontrées“ (с -es)?', 'В „se dire bonjour“ думата „bonjour“ е прякото допълнение след глагола (затова без съгласуване), докато при „se rencontrer“ „se“ е пряко допълнение пред глагола.', 'Съгласуване'],

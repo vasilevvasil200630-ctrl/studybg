@@ -1124,7 +1124,7 @@ function ensureNotebookChecklist(rawLesson: LessonData): LessonData {
 }
 
 // 115 авторски и интегративни урока + 1432 урока по всички теми от каталога на МОН (src/data/monLessons)
-export const TOTAL_CURRICULUM_LESSONS_COUNT = 1650;
+export const TOTAL_CURRICULUM_LESSONS_COUNT = 1674;
 
 // Базовият пакет се подрежда само по клас и предмет; местата по програмата идват с пълния каталог
 export const CURRICULUM_LESSONS: LessonData[] = orderLessons(

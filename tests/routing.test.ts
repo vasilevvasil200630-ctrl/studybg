@@ -78,7 +78,7 @@ describe('PWA манифест и SEO мета синхронизация', () =
     };
 
     expect(manifest.id).toBe('/');
-    expect(manifest.description).toContain('1792');
+    expect(manifest.description).toContain('1800');
     expect(manifest.description).not.toContain('108 урока');
 
     const pngIcons = manifest.icons.filter((i) => i.type === 'image/png');
@@ -99,11 +99,11 @@ describe('PWA манифест и SEO мета синхронизация', () =
     }
   });
 
-  it('index.html използва актуалните числа (1792 / 10824) и PNG apple-touch-icon', () => {
+  it('index.html използва актуалните числа (1800 / 10872) и PNG apple-touch-icon', () => {
     const html = readFileSync(resolve(rootDir, 'index.html'), 'utf8');
     expect(html).toContain('href="/apple-touch-icon.png"');
-    expect(html).toContain('1792');
-    expect(html).toContain('10824');
+    expect(html).toContain('1800');
+    expect(html).toContain('10872');
     expect(html).not.toContain('1540');
     expect(html).not.toContain('9312');
   });

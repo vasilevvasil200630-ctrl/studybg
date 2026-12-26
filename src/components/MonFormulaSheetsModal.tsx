@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { copyText } from '../lib/clipboard';
 import { X, Search, BookOpen, Copy, Check, FileText, Layers, Award, Printer, ShieldCheck, Sigma } from 'lucide-react';
 import {
   MATH_FORMULA_SHEETS,
@@ -82,9 +83,11 @@ export const MonFormulaSheetsModal: React.FC<MonFormulaSheetsModalProps> = ({ on
   };
 
   const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedText(text);
-    setTimeout(() => setCopiedText(null), 2000);
+    void copyText(text).then((ok) => {
+      if (!ok) return;
+      setCopiedText(text);
+      setTimeout(() => setCopiedText(null), 2000);
+    });
   };
 
   const handlePrint = () => {
@@ -193,7 +196,7 @@ export const MonFormulaSheetsModal: React.FC<MonFormulaSheetsModalProps> = ({ on
               </button>
             ))}
 
-            <button
+            <button aria-pressed={activeTab === 'math'}
               onClick={() => setActiveTab('math')}
               className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                 activeTab === 'math'
@@ -205,7 +208,7 @@ export const MonFormulaSheetsModal: React.FC<MonFormulaSheetsModalProps> = ({ on
               <span>Математика (StudyBG)</span>
             </button>
 
-            <button
+            <button aria-pressed={activeTab === 'literature'}
               onClick={() => setActiveTab('literature')}
               className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                 activeTab === 'literature'
@@ -217,7 +220,7 @@ export const MonFormulaSheetsModal: React.FC<MonFormulaSheetsModalProps> = ({ on
               <span>БЕЛ (Матура)</span>
             </button>
 
-            <button
+            <button aria-pressed={activeTab === 'science'}
               onClick={() => setActiveTab('science')}
               className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                 activeTab === 'science'
@@ -229,7 +232,7 @@ export const MonFormulaSheetsModal: React.FC<MonFormulaSheetsModalProps> = ({ on
               <span>STEM & ДИППК</span>
             </button>
 
-            <button
+            <button aria-pressed={activeTab === 'posters'}
               onClick={() => setActiveTab('posters')}
               className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
                 activeTab === 'posters'
@@ -463,7 +466,7 @@ export const MonFormulaSheetsModal: React.FC<MonFormulaSheetsModalProps> = ({ on
                     { id: 'civics_eu', label: '4. Табло Конституция & ЕС' },
                     { id: 'dippk_stem', label: '5. Табло ДИППК & Трета СПК (Професии)' }
                   ].map(p => (
-                    <button
+                    <button aria-pressed={selectedPoster === p.id}
                       key={p.id}
                       onClick={() => setSelectedPoster(p.id as 'bel_dzi' | 'math_all' | 'history_dates' | 'civics_eu' | 'dippk_stem')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${

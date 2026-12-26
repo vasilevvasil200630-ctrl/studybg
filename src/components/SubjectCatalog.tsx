@@ -415,7 +415,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
             const isSelected = selectedProfile === prof.id;
             const count = profileCounts.get(prof.id) ?? 0;
             return (
-              <button
+              <button aria-pressed={isSelected}
                 key={prof.id}
                 type="button"
                 onClick={() => {
@@ -462,7 +462,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
             </div>
             <div className="flex flex-wrap items-center gap-1.5 shrink-0">
               {activeProfileDescriptor.coreSubjects.map((subj) => (
-                <button
+                <button aria-pressed={selectedSubject === subj}
                   key={subj}
                   type="button"
                   onClick={() => setSelectedSubject(selectedSubject === subj ? 'Всички предмети' : subj)}
@@ -492,7 +492,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
             const count =
               sec.id === 'all' ? lessons.length : prepSectionCounts.get(sec.id) ?? 0;
             return (
-              <button
+              <button aria-pressed={isSelected}
                 key={sec.id}
                 type="button"
                 onClick={() => setSelectedPrepSection(sec.id)}
@@ -530,7 +530,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
             const isJunior = grade.includes('5.') || grade.includes('6.') || grade.includes('7.');
             const isSelected = selectedGrade === grade;
             return (
-              <button
+              <button aria-pressed={isSelected}
                 key={grade}
                 onClick={() => setSelectedGrade(grade)}
                 className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
@@ -571,7 +571,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
                 : examCounts.get(examItem.id) ?? 0;
             const isSelected = selectedExamType === examItem.id;
             return (
-              <button
+              <button aria-pressed={isSelected}
                 key={examItem.id}
                 onClick={() => setSelectedExamType(examItem.id)}
                 className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
@@ -610,7 +610,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
               aria-label="Режим на показване на каталога"
               className="inline-flex items-center rounded-full bg-blue-50 p-0.5 border border-blue-200 text-[11px] font-bold"
             >
-              <button
+              <button aria-pressed={viewMode === 'structured'}
                 type="button"
                 onClick={() => setViewMode('structured')}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
@@ -622,7 +622,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
                 <ListTree className="w-3 h-3" />
                 <span>По класове и раздели</span>
               </button>
-              <button
+              <button aria-pressed={viewMode === 'cards'}
                 type="button"
                 onClick={() => setViewMode('cards')}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
@@ -637,7 +637,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
             </div>
 
             <div className="inline-flex items-center rounded-full bg-slate-100 p-0.5 border border-slate-200 text-[11px] font-semibold">
-              <button
+              <button aria-pressed={masteryFilter === 'all'}
                 type="button"
                 onClick={() => setMasteryFilter('all')}
                 className={`px-2.5 py-0.5 rounded-full transition-colors cursor-pointer ${
@@ -646,7 +646,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
               >
                 Всички
               </button>
-              <button
+              <button aria-pressed={masteryFilter === 'unmastered'}
                 type="button"
                 onClick={() => setMasteryFilter('unmastered')}
                 className={`px-2.5 py-0.5 rounded-full transition-colors cursor-pointer ${
@@ -655,7 +655,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
               >
                 За учене
               </button>
-              <button
+              <button aria-pressed={masteryFilter === 'mastered'}
                 type="button"
                 onClick={() => setMasteryFilter('mastered')}
                 className={`px-2.5 py-0.5 rounded-full transition-colors cursor-pointer ${
@@ -700,7 +700,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
                 ? lessons.length
                 : subjectCounts.get(subj) ?? 0;
             return (
-              <button
+              <button aria-pressed={selectedSubject === subj}
                 key={subj}
                 onClick={() => setSelectedSubject(subj)}
                 className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${

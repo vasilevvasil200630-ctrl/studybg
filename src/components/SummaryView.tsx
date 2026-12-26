@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { copyText } from '../lib/clipboard';
 import {
   Copy,
   Check,
@@ -151,9 +152,11 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
 
   const handleCopy = () => {
     const textToCopy = `Урок: ${lesson.title}\nПредмет: ${lesson.subject} (${lesson.grade})\nЕтап: ${academicMeta.stageTitle}\nПодготовка: ${academicMeta.sectionLabel}\n\nI. ТЕОРЕТИЧЕН СИНТЕЗ:\n${summary.overview}\n\nII. ОСНОВНИ ТЕЗИ И АКЦЕНТИ:\n- ${summary.keyPoints.join('\n- ')}\n\nIII. ЗЛАТНО ПРАВИЛО ЗА 6.00:\n${summary.examGoldenRule}${personalNote ? `\n\nМОИ БЕЛЕЖКИ:\n${personalNote}` : ''}`;
-    navigator.clipboard.writeText(textToCopy);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    void copyText(textToCopy).then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
   };
 
   const handlePrint = () => {
@@ -562,7 +565,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                 <button
                   type="button"
                   onClick={onProceedToFlashcards}
-                  className="text-[11px] font-bold text-blue-700 hover:text-blue-900 underline cursor-pointer"
+                  className="py-2 text-left text-xs font-bold text-blue-700 hover:text-blue-900 underline cursor-pointer"
                 >
                   Упражнявай в интерактивен режим с карти →
                 </button>

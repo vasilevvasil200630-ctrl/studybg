@@ -261,7 +261,7 @@ export const CultureMysticMapView: React.FC<CultureMysticMapViewProps> = ({
           { id: 'ancient_code', label: 'Древни кодове & 110 Hz акустика' },
           { id: 'underground', label: 'Подземни тунели & Черно море' }
         ].map((f) => (
-          <button
+          <button aria-pressed={selectedClearance === f.id}
             key={f.id}
             onClick={() => setSelectedClearance(f.id)}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
@@ -356,7 +356,7 @@ export const CultureMysticMapView: React.FC<CultureMysticMapViewProps> = ({
                   : 'bg-blue-500 border-blue-200 text-white';
 
               return (
-                <button
+                <button aria-pressed={isSelected}
                   key={zone.id}
                   onClick={() => setSelectedZoneId(zone.id)}
                   style={{ left: `${zone.mapX}%`, top: `${zone.mapY}%` }}

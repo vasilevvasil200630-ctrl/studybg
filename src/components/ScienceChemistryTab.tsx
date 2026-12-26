@@ -45,7 +45,7 @@ export const ScienceChemistryTab: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {ION_REACTIONS.map((item) => (
-              <button
+              <button aria-pressed={selectedReactionId === item.id}
                 key={item.id}
                 onClick={() => setSelectedReactionId(item.id)}
                 className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
@@ -124,7 +124,7 @@ export const ScienceChemistryTab: React.FC = () => {
 
           <div className="flex flex-wrap gap-2">
             {HYDROLYSIS_SALTS.map((salt, idx) => (
-              <button
+              <button aria-pressed={selectedSaltIdx === idx}
                 key={idx}
                 onClick={() => setSelectedSaltIdx(idx)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
@@ -275,7 +275,7 @@ export const ScienceChemistryTab: React.FC = () => {
 
             <div className="flex flex-wrap gap-1.5">
               {ORGANIC_QUALITATIVE_REACTIONS.map((org) => (
-                <button
+                <button aria-pressed={selectedOrganicId === org.id}
                   key={org.id}
                   onClick={() => setSelectedOrganicId(org.id)}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${

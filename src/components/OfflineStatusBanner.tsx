@@ -34,12 +34,13 @@ export const OfflineStatusBanner: React.FC = () => {
   }
 
   return (
+    // Стои над бутона за обратна връзка, за да не закрива „×“.
     // Плаващо известие (fixed) — не измества съдържанието, когато се появи след зареждане (CLS = 0)
     <aside
       data-print-hide
       aria-label="Системни известия за връзка"
       aria-live="polite"
-      className="fixed bottom-20 left-3 right-3 sm:left-auto sm:right-4 lg:bottom-4 sm:max-w-md z-40 rounded-xl bg-white text-slate-700 text-xs border border-slate-200 shadow-lg shadow-slate-900/10"
+      className="fixed bottom-32 left-3 right-3 sm:left-auto sm:right-4 lg:bottom-20 sm:max-w-md z-40 rounded-xl bg-white text-slate-700 text-xs border border-slate-200 shadow-lg shadow-slate-900/10"
     >
       <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
         {/* Offline indicator */}
@@ -91,7 +92,7 @@ export const OfflineStatusBanner: React.FC = () => {
           {canInstall && !isDismissed && (
             <button
               onClick={() => setIsDismissed(true)}
-              className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+              className="p-3 -my-1.5 rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors"
               aria-label="Скрий известието"
             >
               <X className="w-3.5 h-3.5" />

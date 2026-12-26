@@ -262,7 +262,7 @@ export const HistoryGeoAtlasLab: React.FC = () => {
 
         {/* 4 Navigation Tabs */}
         <div className="mt-6 pt-5 border-t border-slate-200 flex flex-wrap gap-2">
-          <button
+          <button aria-pressed={activeTab === 'treaties'}
             onClick={() => setActiveTab('treaties')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeTab === 'treaties'
@@ -274,7 +274,7 @@ export const HistoryGeoAtlasLab: React.FC = () => {
             <span>1. Договори & Карти (681–1940 г.)</span>
           </button>
 
-          <button
+          <button aria-pressed={activeTab === 'sources'}
             onClick={() => setActiveTab('sources')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeTab === 'sources'
@@ -286,7 +286,7 @@ export const HistoryGeoAtlasLab: React.FC = () => {
             <span>2. Познай Личността по Извор ({HISTORICAL_FIGURES_BY_SOURCE.length})</span>
           </button>
 
-          <button
+          <button aria-pressed={activeTab === 'geography'}
             onClick={() => setActiveTab('geography')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeTab === 'geography'
@@ -298,7 +298,7 @@ export const HistoryGeoAtlasLab: React.FC = () => {
             <span>3. 6-те Района на България (NUTS 2)</span>
           </button>
 
-          <button
+          <button aria-pressed={activeTab === 'quiz'}
             onClick={() => setActiveTab('quiz')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeTab === 'quiz'
@@ -322,7 +322,7 @@ export const HistoryGeoAtlasLab: React.FC = () => {
             {HISTORICAL_TREATIES_AND_MAPS.map((t) => {
               const isSelected = t.id === activeTreaty.id;
               return (
-                <button
+                <button aria-pressed={isSelected}
                   key={t.id}
                   onClick={() => setSelectedTreatyId(t.id)}
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
@@ -604,7 +604,7 @@ export const HistoryGeoAtlasLab: React.FC = () => {
                 {BULGARIA_GEO_REGIONS.map((reg) => {
                   const isSelected = reg.id === activeRegion.id;
                   return (
-                    <button
+                    <button aria-pressed={isSelected}
                       key={reg.id}
                       onClick={() => setSelectedRegionId(reg.id)}
                       className={`px-2.5 py-2 rounded-lg text-left text-xs font-bold transition-all cursor-pointer ${
@@ -772,7 +772,7 @@ export const HistoryGeoAtlasLab: React.FC = () => {
         <div className="space-y-4">
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              <button aria-pressed={quizSubjectFilter === 'all'}
                 onClick={() => setQuizSubjectFilter('all')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                   quizSubjectFilter === 'all'
@@ -782,7 +782,7 @@ export const HistoryGeoAtlasLab: React.FC = () => {
               >
                 Всички ({HISTORY_GEO_QUIZ_QUESTIONS.length})
               </button>
-              <button
+              <button aria-pressed={quizSubjectFilter === 'История и цивилизации'}
                 onClick={() => setQuizSubjectFilter('История и цивилизации')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                   quizSubjectFilter === 'История и цивилизации'
@@ -792,7 +792,7 @@ export const HistoryGeoAtlasLab: React.FC = () => {
               >
                 История и цивилизации
               </button>
-              <button
+              <button aria-pressed={quizSubjectFilter === 'География и икономика'}
                 onClick={() => setQuizSubjectFilter('География и икономика')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                   quizSubjectFilter === 'География и икономика'

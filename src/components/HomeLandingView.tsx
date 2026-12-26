@@ -19,6 +19,7 @@ const HomeCurriculumSection = lazy(() => import('./HomeCurriculumSection').then(
 interface HomeLandingViewProps {
   lessons: LessonData[];
   onSelectLesson?: (lesson: LessonData, targetTab?: AppNavTab) => void;
+  onOpenLessonId?: (lessonId: string, targetTab?: AppNavTab) => void;
   onNavigateTab: (tab: AppNavTab) => void;
   onOpenScan?: () => void;
   onOpenFormulaModal?: () => void;
@@ -31,6 +32,7 @@ interface HomeLandingViewProps {
 export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
   lessons,
   onSelectLesson,
+  onOpenLessonId,
   onNavigateTab,
   onOpenScan,
   onOpenFormulaModal,
@@ -697,7 +699,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               <span className="text-slate-500">Искаш пълен изпит с хронометър и проверка на есе?</span>
               <button
                 onClick={() => onNavigateTab('simulator')}
-                className="inline-flex items-center gap-1.5 font-semibold text-brand-sapphire hover:text-brand-sapphire-dark cursor-pointer"
+                className="inline-flex items-center gap-1.5 py-2.5 font-semibold text-brand-sapphire hover:text-brand-sapphire-dark cursor-pointer"
               >
                 <span>Пусни 100-точков симулатор</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -829,7 +831,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
       </section>
 
       <DeferredSection minHeight={1100}>
-        <HomeSchoolsSection lessons={lessons} onNavigateTab={onNavigateTab} onSelectLesson={onSelectLesson} onRequestFullCurriculum={onRequestFullCurriculum} />
+        <HomeSchoolsSection onOpenLessonId={onOpenLessonId} lessons={lessons} onNavigateTab={onNavigateTab} onSelectLesson={onSelectLesson} onRequestFullCurriculum={onRequestFullCurriculum} />
       </DeferredSection>
 
       <DeferredSection minHeight={900}>

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { copyText } from '../lib/clipboard';
 import {
   Sparkles,
   Quote,
@@ -87,18 +88,22 @@ export const LiteratureCanonView: React.FC<LiteratureCanonViewProps> = ({ onOpen
   );
 
   const handleCopyQuote = (quoteText: string) => {
-    navigator.clipboard.writeText(quoteText);
-    setCopiedQuote(quoteText);
-    setTimeout(() => setCopiedQuote(null), 2000);
+    void copyText(quoteText).then((ok) => {
+      if (!ok) return;
+      setCopiedQuote(quoteText);
+      setTimeout(() => setCopiedQuote(null), 2000);
+    });
   };
 
   const activeEssayTheme = activeAuthor.essayThemes[selectedEssayThemeIndex] || activeAuthor.essayThemes[0];
 
   const handleCopyThesis = () => {
     const fullText = `Тема: ${activeEssayTheme.theme} (${activeAuthor.name})\nТеза: ${activeEssayTheme.thesisPreview}\nПрепоръчани творби: ${activeEssayTheme.recommendedWorks.join(', ')}`;
-    navigator.clipboard.writeText(fullText);
-    setCopiedThesis(true);
-    setTimeout(() => setCopiedThesis(false), 2000);
+    void copyText(fullText).then((ok) => {
+      if (!ok) return;
+      setCopiedThesis(true);
+      setTimeout(() => setCopiedThesis(false), 2000);
+    });
   };
 
   const linkedLessonId = AUTHOR_LINKED_LESSON_MAP[activeAuthor.id];
@@ -111,7 +116,7 @@ export const LiteratureCanonView: React.FC<LiteratureCanonViewProps> = ({ onOpen
         {/* Thematic Cycles Switcher */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-xs">
           {LITERATURE_THEMATIC_CYCLES.map((cycle) => (
-            <button
+            <button aria-pressed={selectedCycle === cycle.id}
               key={cycle.id}
               type="button"
               onClick={() => setSelectedCycle(cycle.id)}
@@ -144,7 +149,7 @@ export const LiteratureCanonView: React.FC<LiteratureCanonViewProps> = ({ onOpen
         {filteredAuthors.map((author) => {
           const isSelected = author.id === activeAuthor.id;
           return (
-            <button
+            <button aria-pressed={isSelected}
               key={author.id}
               type="button"
               onClick={() => {
@@ -320,7 +325,7 @@ export const LiteratureCanonView: React.FC<LiteratureCanonViewProps> = ({ onOpen
             {/* Theme Selector Pills */}
             <div className="space-y-2">
               {activeAuthor.essayThemes.map((th, i) => (
-                <button
+                <button aria-pressed={selectedEssayThemeIndex === i}
                   key={i}
                   type="button"
                   onClick={() => setSelectedEssayThemeIndex(i)}

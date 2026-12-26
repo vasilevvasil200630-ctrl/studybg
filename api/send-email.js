@@ -33,6 +33,38 @@ function checkRateLimit(ip) {
   return true;
 }
 
+// Писмата съдържат само връзки към StudyBG. Така услугата не може да се ползва за чужди (фишинг) писма
+const SITE_HOST = 'studybg.vercel.app';
+
+/** Заявката трябва да идва от страница на самия сайт (браузърът винаги праща Origin при POST). */
+export function isOwnOrigin(origin, host) {
+  if (typeof origin !== 'string' || typeof host !== 'string' || !host) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+/** Връща true, ако HTML-ът има активно съдържание или води/зарежда нещо извън StudyBG. */
+export function hasForeignContent(html, host) {
+  if (/<\s*(script|form|iframe|object|embed|input|base|meta\s+http-equiv)\b/i.test(html)) return true;
+  if (/\son[a-z]+\s*=\s*["']/i.test(html.replace(/>[^<]*</g, '><'))) return true;
+  const allowed = new Set([SITE_HOST, host]);
+  const targets = html.matchAll(/(?:href|src|action|background)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))|url\(\s*["']?([^"')]+)/gi);
+  for (const m of targets) {
+    const target = (m[1] ?? m[2] ?? m[3] ?? m[4] ?? '').trim();
+    if (!target || target.startsWith('#')) continue;
+    try {
+      const url = new URL(target);
+      if (url.protocol !== 'https:' || !allowed.has(url.host)) return true;
+    } catch {
+      return true;
+    }
+  }
+  return false;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Vary', 'Sec-Fetch-Site');
@@ -58,6 +90,11 @@ export default async function handler(req, res) {
 
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'method_not_allowed', message: 'Позволен е само метод POST.' });
+    return;
+  }
+
+  if (!isOwnOrigin(req.headers.origin, req.headers.host)) {
+    res.status(403).json({ error: 'forbidden_origin', message: 'Имейли се изпращат само от сайта StudyBG.' });
     return;
   }
 
@@ -116,6 +153,11 @@ export default async function handler(req, res) {
 
   if (html.length > MAX_HTML_CHARS || text.length > MAX_TEXT_CHARS) {
     res.status(413).json({ error: 'payload_too_large', message: 'Съдържанието на имейла надвишава допустимия размер.' });
+    return;
+  }
+
+  if (hasForeignContent(html, req.headers.host)) {
+    res.status(400).json({ error: 'foreign_content', message: 'Имейлът съдържа връзки или елементи извън StudyBG.' });
     return;
   }
 

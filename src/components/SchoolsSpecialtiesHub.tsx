@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   GraduationCap,
   BookOpen,
@@ -446,6 +446,8 @@ const DIPLOMA_DEFENSE_ASSIGNMENTS: {
   }
 ];
 
+type OpenAction = (lesson: LessonData, allLessons: LessonData[]) => void;
+
 export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
   allLessons,
   onSelectLesson,
@@ -492,13 +494,24 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
     return map;
   }, [allLessons]);
 
-  const handleOpenLessonById = (lessonId: string, targetTab: AppNavTab = 'summary') => {
+  // Каталогът се дозарежда след отваряне на страницата. Натиснатият бутон изчаква точния урок,
+  // вместо да отвори първия наличен
+  const [waiting, setWaiting] = useState<{ lessonId: string; open: OpenAction } | null>(null);
+  const openWhenLoaded = (lessonId: string, open: OpenAction) => {
     const found = lessonByIdMap.get(lessonId);
-    if (found) {
-      onSelectLesson(found, targetTab);
-    } else if (allLessons.length > 0) {
-      onSelectLesson(allLessons[0], targetTab);
-    }
+    if (found) open(found, allLessons);
+    else setWaiting({ lessonId, open });
+  };
+  useEffect(() => {
+    if (!waiting) return;
+    const found = lessonByIdMap.get(waiting.lessonId);
+    if (!found) return;
+    setWaiting(null);
+    waiting.open(found, allLessons);
+  }, [waiting, lessonByIdMap, allLessons]);
+
+  const handleOpenLessonById = (lessonId: string, targetTab: AppNavTab = 'summary') => {
+    openWhenLoaded(lessonId, (lesson) => onSelectLesson(lesson, targetTab));
   };
 
   const filteredGradeMatrix = useMemo(() => {
@@ -533,6 +546,11 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
 
   return (
     <div className="space-y-8 animate-fadeIn pb-12">
+      {waiting && (
+        <div role="status" className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-center text-sm font-semibold text-white shadow-lg">
+          Урокът се зарежда…
+        </div>
+      )}
       {/* СЕКЦИЯ 1: Избор на вид училище и специалност (16 специални секции) */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -552,7 +570,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
           {SCHOOL_SPECIALTIES_SECTIONS.map((school) => {
             const isSelected = school.id === selectedSchool.id;
             return (
-              <button
+              <button aria-pressed={isSelected}
                 key={school.id}
                 onClick={() => setSelectedSchoolId(school.id)}
                 className={`text-left p-4 rounded-2xl border transition-all duration-200 flex flex-col justify-between gap-3 ${
@@ -675,9 +693,9 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                       </span>
                       <button
                         onClick={() => {
-                          const base = targetLesson || allLessons[0];
-                          if (!base) return;
-                          onSelectLesson(buildTailoredSpecialtyLesson(selectedSchool, spec, base, allLessons), 'quiz');
+                          openWhenLoaded(spec.linkedLessonId, (base, all) =>
+                            onSelectLesson(buildTailoredSpecialtyLesson(selectedSchool, spec, base, all), 'quiz')
+                          );
                         }}
                         className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors cursor-pointer"
                       >
@@ -686,9 +704,9 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                       </button>
                       <button
                         onClick={() => {
-                          const base = targetLesson || allLessons[0];
-                          if (!base) return;
-                          onSelectLesson(buildTailoredSpecialtyLesson(selectedSchool, spec, base, allLessons), 'summary');
+                          openWhenLoaded(spec.linkedLessonId, (base, all) =>
+                            onSelectLesson(buildTailoredSpecialtyLesson(selectedSchool, spec, base, all), 'summary')
+                          );
                         }}
                         className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors"
                       >
@@ -972,7 +990,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
               '11. клас',
               '12. клас'
             ].map((gradeTab) => (
-              <button
+              <button aria-pressed={activeGradeFilter === gradeTab}
                 key={gradeTab}
                 onClick={() => setActiveGradeFilter(gradeTab)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
@@ -994,7 +1012,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
               'Раздел Б',
               'Раздел В'
             ].map((secTab) => (
-              <button
+              <button aria-pressed={activeSectionFilter === secTab}
                 key={secTab}
                 onClick={() => setActiveSectionFilter(secTab)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
@@ -1079,9 +1097,9 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                       <div className="shrink-0 flex items-center gap-2">
                         <button
                           onClick={() => {
-                            const base = lessonByIdMap.get(subj.linkedLessonId) || allLessons[0];
-                            if (!base) return;
-                            onSelectLesson(buildTailoredMatrixSubjectLesson(gradeBlock, subj, base, allLessons), 'quiz');
+                            openWhenLoaded(subj.linkedLessonId, (base, all) =>
+                              onSelectLesson(buildTailoredMatrixSubjectLesson(gradeBlock, subj, base, all), 'quiz')
+                            );
                           }}
                           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
                         >
@@ -1090,9 +1108,9 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                         </button>
                         <button
                           onClick={() => {
-                            const base = lessonByIdMap.get(subj.linkedLessonId) || allLessons[0];
-                            if (!base) return;
-                            onSelectLesson(buildTailoredMatrixSubjectLesson(gradeBlock, subj, base, allLessons), 'summary');
+                            openWhenLoaded(subj.linkedLessonId, (base, all) =>
+                              onSelectLesson(buildTailoredMatrixSubjectLesson(gradeBlock, subj, base, all), 'summary')
+                            );
                           }}
                           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600/90 hover:bg-blue-500 text-white text-xs font-bold transition-all shadow-sm"
                         >
@@ -1123,7 +1141,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
           </div>
 
           <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 self-start">
-            <button
+            <button aria-pressed={calcSchoolMode === 'vocational'}
               onClick={() => setCalcSchoolMode('vocational')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                 calcSchoolMode === 'vocational'
@@ -1133,7 +1151,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
             >
               Професионална гимназия (ДИППК / Трета СПК)
             </button>
-            <button
+            <button aria-pressed={calcSchoolMode === 'profiled'}
               onClick={() => setCalcSchoolMode('profiled')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                 calcSchoolMode === 'profiled'
@@ -1514,7 +1532,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
           </div>
 
           <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 self-start">
-            <button
+            <button aria-pressed={admissionCalcTab === 'grade7_nvo'}
               onClick={() => setAdmissionCalcTab('grade7_nvo')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 admissionCalcTab === 'grade7_nvo'
@@ -1524,7 +1542,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
             >
               Прием в гимназия (max 500 т.)
             </button>
-            <button
+            <button aria-pressed={admissionCalcTab === 'university_vuz'}
               onClick={() => setAdmissionCalcTab('university_vuz')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 admissionCalcTab === 'university_vuz'

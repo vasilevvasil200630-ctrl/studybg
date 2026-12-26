@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { copyText } from '../lib/clipboard';
 import {
   CheckCircle2,
   XCircle,
@@ -197,7 +198,7 @@ export const EnglishDziLab: React.FC = () => {
 
       {/* Sub-navigation Tabs */}
       <div className="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-xs">
-        <button
+        <button aria-pressed={activeTab === 'transformations'}
           onClick={() => setActiveTab('transformations')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
             activeTab === 'transformations'
@@ -209,7 +210,7 @@ export const EnglishDziLab: React.FC = () => {
           <span>1. Sentence Transformations (Use of English)</span>
         </button>
 
-        <button
+        <button aria-pressed={activeTab === 'phrasal'}
           onClick={() => setActiveTab('phrasal')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
             activeTab === 'phrasal'
@@ -221,7 +222,7 @@ export const EnglishDziLab: React.FC = () => {
           <span>2. Phrasal Verbs & B2 Синоними</span>
         </button>
 
-        <button
+        <button aria-pressed={activeTab === 'writing'}
           onClick={() => setActiveTab('writing')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
             activeTab === 'writing'
@@ -271,7 +272,7 @@ export const EnglishDziLab: React.FC = () => {
                 Ниво по CEFR:
               </span>
               {(['ALL', 'B1.1', 'B2', 'C1 / ESP'] as const).map((lvl) => (
-                <button
+                <button aria-pressed={selectedCefr === lvl}
                   key={lvl}
                   onClick={() => setSelectedCefr(lvl)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
@@ -552,7 +553,7 @@ export const EnglishDziLab: React.FC = () => {
           <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
               {ENGLISH_WRITING_BLUEPRINTS.map((bp) => (
-                <button
+                <button aria-pressed={selectedBlueprintId === bp.id}
                   key={bp.id}
                   onClick={() => {
                     setSelectedBlueprintId(bp.id);
@@ -649,7 +650,7 @@ export const EnglishDziLab: React.FC = () => {
                   </div>
                   <button
                     type="button"
-                    onClick={() => navigator.clipboard?.writeText(draftText)}
+                    onClick={() => void copyText(draftText)}
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
                     title="Копирай текста"
                   >

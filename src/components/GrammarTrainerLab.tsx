@@ -122,7 +122,7 @@ export const GrammarTrainerLab: React.FC = () => {
       {/* Mode Switcher: Practice vs Theory */}
       <search className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div className="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200 text-xs font-semibold">
-          <button
+          <button aria-pressed={activeMode === 'practice'}
             type="button"
             onClick={() => setActiveMode('practice')}
             className={`px-4 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
@@ -134,7 +134,7 @@ export const GrammarTrainerLab: React.FC = () => {
             <Sparkles className="w-3.5 h-3.5 text-blue-600" />
             <span>Интерактивен тест (∞)</span>
           </button>
-          <button
+          <button aria-pressed={activeMode === 'theory'}
             type="button"
             onClick={() => setActiveMode('theory')}
             className={`px-4 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
@@ -160,7 +160,7 @@ export const GrammarTrainerLab: React.FC = () => {
               { id: 'pronouns_quant', label: 'Бройна форма' },
             ] as const
           ).map((c) => (
-            <button
+            <button aria-pressed={activeCategory === c.id}
               key={c.id}
               type="button"
               onClick={() => {
@@ -330,7 +330,7 @@ export const GrammarTrainerLab: React.FC = () => {
               Конспект на правилата
             </div>
             {GRAMMAR_RULES.map((rule) => (
-              <button
+              <button aria-pressed={selectedRuleId === rule.id}
                 key={rule.id}
                 type="button"
                 onClick={() => setSelectedRuleId(rule.id)}

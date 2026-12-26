@@ -8,11 +8,12 @@ interface HomeSchoolsSectionProps {
   lessons: LessonData[];
   onNavigateTab: (tab: AppNavTab) => void;
   onSelectLesson?: (lesson: LessonData, targetTab?: AppNavTab) => void;
+  onOpenLessonId?: (lessonId: string) => void;
   onRequestFullCurriculum?: () => void;
 }
 
 // Изнесено от HomeLandingView — зарежда се отложено, когато секцията приближи екрана
-export const HomeSchoolsSection: React.FC<HomeSchoolsSectionProps> = ({ lessons, onNavigateTab, onSelectLesson, onRequestFullCurriculum }) => {
+export const HomeSchoolsSection: React.FC<HomeSchoolsSectionProps> = ({ lessons, onNavigateTab, onSelectLesson, onOpenLessonId, onRequestFullCurriculum }) => {
   const [schoolSections, setSchoolSections] = useState<SchoolCategorySection[]>([]);
   const [gradeMatrices, setGradeMatrices] = useState<GradeCurriculumMatrix[]>([]);
   const [activeHomeSchoolId, setActiveHomeSchoolId] = useState<string>('pmg-smg-npmg');
@@ -169,6 +170,8 @@ export const HomeSchoolsSection: React.FC<HomeSchoolsSectionProps> = ({ lessons,
                               onClick={() => {
                                 if (matchedLesson) {
                                   onSelectLesson?.(matchedLesson, 'summary');
+                                } else if (onOpenLessonId && spec.linkedLessonId) {
+                                  onOpenLessonId(spec.linkedLessonId);
                                 } else {
                                   onNavigateTab('specialties');
                                 }
@@ -200,7 +203,7 @@ export const HomeSchoolsSection: React.FC<HomeSchoolsSectionProps> = ({ lessons,
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {(['8. клас', '9. клас', '10. клас', '11. клас', '12. клас'] as const).map((gr) => (
-                    <button
+                    <button aria-pressed={activeHomeGrade === gr}
                       key={gr}
                       type="button"
                       onClick={() => setActiveHomeGrade(gr)}
@@ -266,6 +269,8 @@ export const HomeSchoolsSection: React.FC<HomeSchoolsSectionProps> = ({ lessons,
                               onClick={() => {
                                 if (targetLesson) {
                                   onSelectLesson?.(targetLesson, 'summary');
+                                } else if (onOpenLessonId && subj.linkedLessonId) {
+                                  onOpenLessonId(subj.linkedLessonId);
                                 } else {
                                   onNavigateTab('specialties');
                                 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { copyText } from '../lib/clipboard';
 import {
   Quote,
   Search,
@@ -59,9 +60,11 @@ export const CultureWisdomView: React.FC<CultureWisdomViewProps> = ({
 
   const handleCopyQuote = (item: WisdomQuoteItem) => {
     const textToCopy = `„${item.quote}“\n— ${item.author} (${item.sourceWork})\nУрок за днес: ${item.moralLesson}`;
-    navigator.clipboard.writeText(textToCopy);
-    setCopiedId(item.id);
-    setTimeout(() => setCopiedId(null), 2000);
+    void copyText(textToCopy).then((ok) => {
+      if (!ok) return;
+      setCopiedId(item.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    });
   };
 
   const handleToggleAudio = (item: WisdomQuoteItem) => {
@@ -93,11 +96,11 @@ export const CultureWisdomView: React.FC<CultureWisdomViewProps> = ({
       if (aName.includes('ботев') && (lTitle.includes('ботев') || lTitle.includes('априлск'))) return true;
       if (aName.includes('левски') && (lTitle.includes('левски') || lTitle.includes('възраждане'))) return true;
       if (aName.includes('паисий') && (lTitle.includes('паисий') || lTitle.includes('възраждане'))) return true;
-      if (aName.includes('вазов') && (lTitle.includes('вазов') || lTitle.includes('литература'))) return true;
+      if (aName.includes('вазов') && (lTitle.includes('вазов'))) return true;
       if (aName.includes('симеон') && (lTitle.includes('симеон') || lTitle.includes('златен век') || lTitle.includes('първо българско'))) return true;
       if (aName.includes('омуртаг') && (lTitle.includes('омуртаг') || lTitle.includes('първо българско'))) return true;
       if ((aName.includes('евтимий') || aName.includes('иван рилски')) && (lTitle.includes('покръстване') || lTitle.includes('кирил') || lTitle.includes('симеон'))) return true;
-      if (aName.includes('яворов') && (lTitle.includes('яворов') || lTitle.includes('символизъм') || lTitle.includes('литература'))) return true;
+      if (aName.includes('яворов') && (lTitle.includes('яворов') || lTitle.includes('символизъм'))) return true;
       return false;
     });
   };
@@ -131,7 +134,7 @@ export const CultureWisdomView: React.FC<CultureWisdomViewProps> = ({
       {/* Category Pills */}
       <div className="flex items-center gap-1.5 overflow-x-auto p-1.5 rounded-xl bg-slate-100 border border-slate-200 no-scrollbar">
         {categories.map((cat) => (
-          <button
+          <button aria-pressed={selectedCategory === cat.id}
             key={cat.id}
             onClick={() => setSelectedCategory(cat.id)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { copyText } from '../lib/clipboard';
 import { Square, CheckCircle2, Copy, Check, CheckSquare, HelpCircle, PenTool, Award, ArrowRight, AlertCircle, Zap, GraduationCap } from 'lucide-react';
 import type { LessonData } from '../types';
 import type { AppNavTab } from './Navbar';
@@ -69,9 +70,11 @@ export const NotebookAuditor: React.FC<NotebookAuditorProps> = ({
   };
 
   const handleCopyNote = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+    void copyText(text).then((ok) => {
+      if (!ok) return;
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    });
   };
 
   const handleSaveToErrorBank = (id: string, req: string, whyNeeded: string, notes: string) => {
@@ -234,7 +237,7 @@ export const NotebookAuditor: React.FC<NotebookAuditorProps> = ({
                 {/* Interactive Checkbox */}
                 <button
                   onClick={() => toggleCheck(item.id)}
-                  className="mt-0.5 text-slate-400 hover:text-slate-600 transition-colors flex-shrink-0"
+                  className="-m-2.5 p-2.5 mt-[-8px] text-slate-400 hover:text-slate-600 transition-colors flex-shrink-0"
                   aria-label={isChecked ? 'Отмаркирай' : 'Маркирай като налично'}
                 >
                   {isChecked ? (

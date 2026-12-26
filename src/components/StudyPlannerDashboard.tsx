@@ -548,7 +548,7 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
               {MON_OFFICIAL_EXAMS.map(exam => {
                 const isSelected = exam.id === progress.targetExam;
                 return (
-                  <button
+                  <button aria-pressed={isSelected}
                     key={exam.id}
                     onClick={() => handleSelectExamTrack(exam.id)}
                     className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
@@ -846,7 +846,7 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
           <div className="flex flex-wrap items-center gap-3">
             <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs">
               {([30, 45, 60, 90] as const).map(mins => (
-                <button
+                <button aria-pressed={progress.dailyGoalMinutes === mins}
                   key={mins}
                   onClick={() => handleSelectDailyGoal(mins)}
                   className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
@@ -862,7 +862,7 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
 
             <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs">
               {([5.0, 5.5, 6.0] as const).map(grade => (
-                <button
+                <button aria-pressed={progress.targetGrade === grade}
                   key={grade}
                   onClick={() => handleSelectTargetGrade(grade)}
                   className={`px-2.5 py-1.5 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1 ${
@@ -1002,7 +1002,7 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
           </div>
 
           <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold self-start sm:self-auto">
-            <button
+            <button aria-pressed={checklistTab === 'authors'}
               onClick={() => setChecklistTab('authors')}
               className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                 checklistTab === 'authors'
@@ -1012,7 +1012,7 @@ export const StudyPlannerDashboard: React.FC<StudyPlannerDashboardProps> = ({
             >
               15 Автори за ДЗИ ({masteredAuthorsCount}/{totalAuthors})
             </button>
-            <button
+            <button aria-pressed={checklistTab === 'lessons'}
               onClick={() => setChecklistTab('lessons')}
               className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                 checklistTab === 'lessons'

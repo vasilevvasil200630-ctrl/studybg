@@ -338,7 +338,7 @@ export const SmartScan: React.FC<SmartScanProps> = ({ onScanComplete, onClose, s
       {/* Mode Switcher Tabs */}
       {!isScanning && !ocrReviewText && !diagnosisPreview && (
         <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-6 p-1.5 rounded-2xl bg-slate-100 border border-slate-200">
-          <button
+          <button aria-pressed={activeMode === 'paste'}
             onClick={() => { setActiveMode('paste'); setUnmatchedError(null); }}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
               activeMode === 'paste'
@@ -350,7 +350,7 @@ export const SmartScan: React.FC<SmartScanProps> = ({ onScanComplete, onClose, s
             <span>Въвеждане на текст</span>
           </button>
 
-          <button
+          <button aria-pressed={activeMode === 'upload'}
             onClick={() => { setActiveMode('upload'); setUnmatchedError(null); }}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
               activeMode === 'upload'
@@ -362,7 +362,7 @@ export const SmartScan: React.FC<SmartScanProps> = ({ onScanComplete, onClose, s
             <span>Снимка / Файл</span>
           </button>
 
-          <button
+          <button aria-pressed={activeMode === 'samples'}
             onClick={() => { setActiveMode('samples'); setUnmatchedError(null); }}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
               activeMode === 'samples'
@@ -374,7 +374,7 @@ export const SmartScan: React.FC<SmartScanProps> = ({ onScanComplete, onClose, s
             <span>Образци на МОН</span>
           </button>
 
-          <button
+          <button aria-pressed={activeMode === 'settings'}
             onClick={() => { setActiveMode('settings'); setUnmatchedError(null); }}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
               activeMode === 'settings'

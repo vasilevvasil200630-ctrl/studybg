@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { copyText } from '../lib/clipboard';
 import {
   MapPin,
   Search,
@@ -64,9 +65,11 @@ export const CultureWondersView: React.FC = () => {
 
   const handleShare = (item: NaturalWonderItem) => {
     const shareText = `Природно чудо на България: ${item.name} (${item.locationInfo})\n${item.shortDescription}\nЛюбопитен факт: ${item.curiousFact}\nВиж повече в StudyBG: https://studybg.vercel.app#wonders`;
-    navigator.clipboard.writeText(shareText);
-    setCopiedId(item.id);
-    setTimeout(() => setCopiedId(null), 2000);
+    void copyText(shareText).then((ok) => {
+      if (!ok) return;
+      setCopiedId(item.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    });
   };
 
   const handleToggleAudio = (item: NaturalWonderItem) => {
@@ -132,7 +135,7 @@ export const CultureWondersView: React.FC = () => {
       {/* Region Selector Pills */}
       <div className="flex items-center gap-1.5 overflow-x-auto p-1.5 rounded-xl bg-slate-100 border border-slate-200 no-scrollbar">
         {regions.map((reg) => (
-          <button
+          <button aria-pressed={selectedRegion === reg.id}
             key={reg.id}
             onClick={() => setSelectedRegion(reg.id)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
@@ -273,7 +276,7 @@ export const CultureWondersView: React.FC = () => {
                     </button>
                   </div>
 
-                  <button
+                  <button aria-expanded={isExpanded}
                     onClick={() => {
                       const willExpand = !isExpanded;
                       setExpandedId(willExpand ? wonder.id : null);

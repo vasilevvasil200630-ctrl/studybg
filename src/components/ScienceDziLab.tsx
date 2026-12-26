@@ -41,7 +41,7 @@ export const ScienceDziLab: React.FC<ScienceDziLabProps> = ({ onOpenFormulaModal
 
       {/* Sub-Tabs */}
       <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-slate-100 border border-slate-200">
-        <button
+        <button aria-pressed={activeTab === 'biology'}
           onClick={() => setActiveTab('biology')}
           className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             activeTab === 'biology'
@@ -53,7 +53,7 @@ export const ScienceDziLab: React.FC<ScienceDziLabProps> = ({ onOpenFormulaModal
           <span>Биология: ДНК Транслатор & Решетка на Пънет</span>
         </button>
 
-        <button
+        <button aria-pressed={activeTab === 'chemistry'}
           onClick={() => setActiveTab('chemistry')}
           className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             activeTab === 'chemistry'
@@ -65,7 +65,7 @@ export const ScienceDziLab: React.FC<ScienceDziLabProps> = ({ onOpenFormulaModal
           <span>Химия: Качествен анализ на йони & Хидролиза</span>
         </button>
 
-        <button
+        <button aria-pressed={activeTab === 'physics'}
           onClick={() => setActiveTab('physics')}
           className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             activeTab === 'physics'
@@ -77,7 +77,7 @@ export const ScienceDziLab: React.FC<ScienceDziLabProps> = ({ onOpenFormulaModal
           <span>Физика: Вериги на Ом & Фотоефект на Айнщайн</span>
         </button>
 
-        <button
+        <button aria-pressed={activeTab === 'quiz'}
           onClick={() => setActiveTab('quiz')}
           className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             activeTab === 'quiz'

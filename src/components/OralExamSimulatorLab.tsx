@@ -707,7 +707,7 @@ export const OralExamSimulatorLab: React.FC<OralExamSimulatorLabProps> = ({
 
       {/* Mode Switcher Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <button
+        <button aria-pressed={oralMode === 'lesson'}
           type="button"
           onClick={() => {
             setOralMode('lesson');
@@ -727,7 +727,7 @@ export const OralExamSimulatorLab: React.FC<OralExamSimulatorLabProps> = ({
           </div>
         </button>
 
-        <button
+        <button aria-pressed={oralMode === 'dippk'}
           type="button"
           onClick={() => {
             setOralMode('dippk');
@@ -748,7 +748,7 @@ export const OralExamSimulatorLab: React.FC<OralExamSimulatorLabProps> = ({
           </div>
         </button>
 
-        <button
+        <button aria-pressed={oralMode === 'university'}
           type="button"
           onClick={() => {
             setOralMode('university');
@@ -841,7 +841,7 @@ export const OralExamSimulatorLab: React.FC<OralExamSimulatorLabProps> = ({
               {(oralMode === 'dippk' ? DIPPK_COMMISSION_TICKETS : UNIVERSITY_COLLOQUIUM_TICKETS).map((ticket) => {
                 const isSelected = ticket.id === activeSpecialTicket.id;
                 return (
-                  <button
+                  <button aria-pressed={isSelected}
                     key={ticket.id}
                     type="button"
                     onClick={() => {

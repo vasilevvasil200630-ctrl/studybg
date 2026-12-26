@@ -175,6 +175,7 @@ export function App() {
   const [practiceRun, setPracticeRun] = useState(0);
 
   const pendingLessonIdRef = useRef<string | null>(null);
+  const pendingTabRef = useRef<AppNavTab>('summary');
   const [isOpeningLesson, setIsOpeningLesson] = useState(
     () => initialRoute?.portal === 'study' && !!initialRoute.lessonId && !CURRICULUM_LESSONS.some((l) => l.id === initialRoute.lessonId)
   );
@@ -442,6 +443,31 @@ export function App() {
     el?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // Отваря урок по id и когато каталогът още не е зареден: натискането се запомня,
+  // а урокът се отваря веднага щом пристигне (никога друг вместо него)
+  const openLessonById = (lessonId: string, targetTab: AppNavTab = 'summary') => {
+    const found = lessons.find((l) => l.id === lessonId);
+    if (found) {
+      handleLessonSelected(found, targetTab);
+      return;
+    }
+    if (curriculumHydratedRef.current) {
+      setRouteNotice('Този урок не съществува или е преместен. Потърси темата в каталога.');
+      return;
+    }
+    pendingLessonIdRef.current = lessonId;
+    pendingTabRef.current = targetTab;
+    setIsOpeningLesson(true);
+    setPortalMode('study');
+    setActiveTab('catalog');
+    pushRoute(
+      targetTab === 'summary'
+        ? { portal: 'study', tab: 'summary', lessonId }
+        : { portal: 'study', tab: targetTab }
+    );
+    window.scrollTo({ top: 0 });
+  };
+
   // Path routing: /simulator, /lesson/<id>, /culture/<sub> + бутоните Назад/Напред.
   // Старите /#tab линкове се превръщат в чист адрес с replaceState.
   const lessonsRef = useRef(lessons);
@@ -513,8 +539,10 @@ export function App() {
     if (lesson) {
       pendingLessonIdRef.current = null;
       setIsOpeningLesson(false);
+      setPracticeQuestions(null);
       setCurrentLesson(lesson);
-      setActiveTab('summary');
+      setActiveTab(pendingTabRef.current);
+      pendingTabRef.current = 'summary';
     } else if (curriculumHydratedRef.current) {
       // Няма такъв урок — оставаме в каталога с чист адрес
       pendingLessonIdRef.current = null;
@@ -703,6 +731,7 @@ export function App() {
             onOpenAuthModal={() => setIsAuthModalOpen(true)}
             onNavigateCultureTab={handleNavigateCultureTab}
             onRequestFullCurriculum={requestFullCurriculum}
+            onOpenLessonId={openLessonById}
           />
         </main>
       ) : (
@@ -877,10 +906,7 @@ export function App() {
 
                     {activeTab === 'literature' && (
                       <LiteratureCanonView
-                        onOpenLessonId={(lid) => {
-                          const found = lessons.find((l) => l.id === lid);
-                          if (found) handleLessonSelected(found, 'summary');
-                        }}
+                        onOpenLessonId={openLessonById}
                       />
                     )}
 
@@ -1029,6 +1055,7 @@ export function App() {
                     onNavigateTab={handleNavigateStudyTab}
                     onSwitchToStudy={() => handleSelectPortalMode('study')}
                     lessons={lessons}
+                    onRequestFullCurriculum={requestFullCurriculum}
                   />
                 </Suspense>
                 </ChunkErrorBoundary>

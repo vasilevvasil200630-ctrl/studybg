@@ -126,7 +126,7 @@ export const CultureSidebar: React.FC<CultureSidebarProps> = ({
             const isActive = activeCultureTab === item.tab;
 
             return (
-              <button
+              <button aria-current={isActive ? 'page' : undefined}
                 key={item.tab}
                 onClick={() => onSelectCultureTab(item.tab)}
                 className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-lg text-left transition-all text-xs group ${

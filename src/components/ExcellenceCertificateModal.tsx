@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { copyText } from '../lib/clipboard';
 import {
   X,
   Award,
@@ -342,9 +343,11 @@ export const ExcellenceCertificateModal: React.FC<ExcellenceCertificateModalProp
       docMode === 'spk_europass'
         ? `Резултат от симулация на ДИППК (StudyBG — не е официален документ)\nУченик: ${studentName} (${schoolAndGrade})\nПрофесия: ${selectedSpk.code} ${selectedSpk.profession} (${selectedSpk.specialty})\nРезултат: ${scoreText} | ${gradeLabel}\nКод: ${certificateCode} • studybg.vercel.app`
         : `${docTitle} (StudyBG — не е официален документ)\nУченик: ${studentName} (${schoolAndGrade})\nПостижение: ${achievementTitle} — ${examOrTrackLabel}\nРезултат: ${scoreText} | ${gradeLabel}\nКод: ${certificateCode} • studybg.vercel.app`;
-    navigator.clipboard?.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    void copyText(text).then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
   };
 
   return (

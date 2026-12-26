@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { NumberField } from './NumberField';
 import {
   Award,
   TrendingUp,
@@ -148,7 +149,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
 
       {/* Mode Switcher Tabs */}
       <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-slate-200/80 border border-slate-300">
-        <button
+        <button aria-pressed={calculatorMode === 'pointsToGrade'}
           onClick={() => setCalculatorMode('pointsToGrade')}
           className={`flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             calculatorMode === 'pointsToGrade'
@@ -160,7 +161,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
           <span>Точки ➔ Оценка (ДЗИ)</span>
         </button>
 
-        <button
+        <button aria-pressed={calculatorMode === 'gradeToPoints'}
           onClick={() => setCalculatorMode('gradeToPoints')}
           className={`flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             calculatorMode === 'gradeToPoints'
@@ -172,7 +173,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
           <span>Целева оценка ➔ Нужни точки</span>
         </button>
 
-        <button
+        <button aria-pressed={calculatorMode === 'universityBal'}
           onClick={() => setCalculatorMode('universityBal')}
           className={`flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             calculatorMode === 'universityBal'
@@ -184,7 +185,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
           <span>Кандидатстудентски бал (ВУЗ)</span>
         </button>
 
-        <button
+        <button aria-pressed={calculatorMode === 'dippkCalc'}
           onClick={() => setCalculatorMode('dippkCalc')}
           className={`flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             calculatorMode === 'dippkCalc'
@@ -221,15 +222,14 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                   Постигнат брой точки:
                 </span>
                 <div className="flex items-center gap-2">
-                  <input aria-label="Постигнат брой точки"
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={0.25}
-                    value={points}
-                    onChange={(e) => setPoints(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
-                    className="w-20 p-2 rounded-xl border border-slate-300 text-center tabular-nums text-lg font-bold text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  />
+                  <NumberField
+                  label="Постигнат брой точки"
+                  min={0}
+                  max={100}
+                  value={points}
+                  onChange={setPoints}
+                  className="w-20 p-2 rounded-xl border border-slate-300 text-center tabular-nums text-lg font-bold text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
                   <span className="text-sm font-bold text-slate-400 tabular-nums">/ 100</span>
                 </div>
               </div>
@@ -271,7 +271,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                   { label: `${fmtPts(gradeToPoints(5.5))} т. (Отличен)`, val: gradeToPoints(5.5) },
                   { label: `${fmtPts(gradeToPoints(6))} т. (Отличен 6,00)`, val: gradeToPoints(6) }
                 ].map((preset) => (
-                  <button
+                  <button aria-pressed={points === preset.val}
                     key={preset.val}
                     onClick={() => setPoints(preset.val)}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
@@ -369,15 +369,14 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                   Желана крайна оценка:
                 </span>
                 <div className="flex items-center gap-2">
-                  <input aria-label="Желана крайна оценка"
-                    type="number"
-                    min={3.00}
-                    max={6.00}
-                    step={0.05}
-                    value={targetGrade}
-                    onChange={(e) => setTargetGrade(Math.min(6.00, Math.max(3.00, Number(e.target.value) || 3)))}
-                    className="w-24 p-2 rounded-xl border border-slate-300 text-center tabular-nums text-xl font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-500/20 focus:border-slate-500"
-                  />
+                  <NumberField
+                  label="Желана крайна оценка"
+                  min={3}
+                  max={6}
+                  value={targetGrade}
+                  onChange={setTargetGrade}
+                  className="w-24 p-2 rounded-xl border border-slate-300 text-center tabular-nums text-xl font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-500/20 focus:border-slate-500"
+                />
                 </div>
               </div>
 
@@ -404,7 +403,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
             {/* Quick Grade Target Pills */}
             <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
               {[3.50, 4.00, 4.50, 5.00, 5.50, 5.80, 6.00].map((g) => (
-                <button
+                <button aria-pressed={targetGrade === g}
                   key={g}
                   onClick={() => setTargetGrade(g)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
@@ -508,13 +507,12 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                     Български език или История (от 2.00 до 6.00)
                   </span>
                 </div>
-                <input aria-label="Оценка по български език или история"
-                  type="number"
-                  min={2.00}
-                  max={6.00}
-                  step={0.05}
+                <NumberField
+                  label="Оценка по български език или история"
+                  min={2}
+                  max={6}
                   value={examGrade}
-                  onChange={(e) => setExamGrade(Math.min(6.00, Math.max(2.00, Number(e.target.value) || 2)))}
+                  onChange={setExamGrade}
                   className="w-20 p-2 rounded-xl border border-slate-300 text-center tabular-nums text-base font-bold text-blue-700"
                 />
               </div>
@@ -533,7 +531,7 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                     { mult: 3.5, label: '× 3,5', desc: 'коефициент на матурата' },
                     { mult: 4, label: '× 4', desc: 'коефициент на матурата' }
                   ].map((m) => (
-                    <button
+                    <button aria-pressed={examMultiplier === m.mult}
                       key={m.mult}
                       onClick={() => setExamMultiplier(m.mult)}
                       className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
@@ -559,13 +557,12 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                     Участва с коефициент х1
                   </span>
                 </div>
-                <input aria-label="Оценка от дипломата"
-                  type="number"
-                  min={2.00}
-                  max={6.00}
-                  step={0.05}
+                <NumberField
+                  label="Оценка от дипломата"
+                  min={2}
+                  max={6}
                   value={diplomaGrade}
-                  onChange={(e) => setDiplomaGrade(Math.min(6.00, Math.max(2.00, Number(e.target.value) || 2)))}
+                  onChange={setDiplomaGrade}
                   className="w-20 p-2 rounded-xl border border-slate-300 text-center tabular-nums text-base font-bold text-slate-800"
                 />
               </div>
@@ -635,12 +632,12 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                     Минимум 50 от 100 т. за Среден 3.00 • Оценка: <strong>{dippkResult.theoryGrade.toFixed(2)}</strong>
                   </span>
                 </div>
-                <input aria-label="Точки от изпита по теория"
-                  type="number"
+                <NumberField
+                  label="Точки от изпита по теория"
                   min={0}
                   max={100}
                   value={dippkTheoryPoints}
-                  onChange={(e) => setDippkTheoryPoints(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+                  onChange={setDippkTheoryPoints}
                   className="w-20 p-2 rounded-xl border border-slate-300 bg-white text-center tabular-nums text-base font-bold text-blue-700"
                 />
               </div>
@@ -665,12 +662,12 @@ export const MonGradeCalculatorView: React.FC<MonGradeCalculatorViewProps> = ({
                     Минимум 50 от 100 т. за Среден 3.00 • Оценка: <strong>{dippkResult.practiceGrade.toFixed(2)}</strong>
                   </span>
                 </div>
-                <input aria-label="Точки от изпита по практика"
-                  type="number"
+                <NumberField
+                  label="Точки от изпита по практика"
                   min={0}
                   max={100}
                   value={dippkPracticePoints}
-                  onChange={(e) => setDippkPracticePoints(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+                  onChange={setDippkPracticePoints}
                   className="w-20 p-2 rounded-xl border border-slate-300 bg-white text-center tabular-nums text-base font-bold text-emerald-700"
                 />
               </div>

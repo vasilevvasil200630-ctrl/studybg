@@ -138,7 +138,7 @@ export const CivicsEuLab: React.FC = () => {
 
         {/* Navigation Sub-tabs */}
         <div className="mt-6 pt-5 border-t border-slate-100 flex flex-wrap gap-2">
-          <button
+          <button aria-pressed={activeTab === 'constitution'}
             onClick={() => setActiveTab('constitution')}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeTab === 'constitution'
@@ -150,7 +150,7 @@ export const CivicsEuLab: React.FC = () => {
             <span>1. Конституция на РБ & Разделение на властите</span>
           </button>
 
-          <button
+          <button aria-pressed={activeTab === 'eu'}
             onClick={() => setActiveTab('eu')}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeTab === 'eu'
@@ -162,7 +162,7 @@ export const CivicsEuLab: React.FC = () => {
             <span>2. Институции и Право на ЕС</span>
           </button>
 
-          <button
+          <button aria-pressed={activeTab === 'quiz'}
             onClick={() => setActiveTab('quiz')}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeTab === 'quiz'
@@ -174,7 +174,7 @@ export const CivicsEuLab: React.FC = () => {
             <span>3. Тренажор „Коя институция?“ ({CIVICS_QUIZ_QUESTIONS.length})</span>
           </button>
 
-          <button
+          <button aria-pressed={activeTab === 'cases'}
             onClick={() => setActiveTab('cases')}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeTab === 'cases'
@@ -212,7 +212,7 @@ export const CivicsEuLab: React.FC = () => {
               {BG_CONSTITUTION_INSTITUTIONS.map(inst => {
                 const isSelected = inst.id === selectedBgInst.id;
                 return (
-                  <button
+                  <button aria-pressed={isSelected}
                     key={inst.id}
                     onClick={() => setSelectedBgInstId(inst.id)}
                     className={`text-left p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
@@ -336,7 +336,7 @@ export const CivicsEuLab: React.FC = () => {
               {EU_INSTITUTIONS.map(inst => {
                 const isSelected = inst.id === selectedEuInst.id;
                 return (
-                  <button
+                  <button aria-pressed={isSelected}
                     key={inst.id}
                     onClick={() => setSelectedEuInstId(inst.id)}
                     className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
@@ -520,7 +520,7 @@ export const CivicsEuLab: React.FC = () => {
               { id: 'human_rights', label: 'Философия & Права на човека' },
               { id: 'labor_dippk', label: 'Трудово право, ЗБУТ & ТЗ (Трета СПК)' }
             ].map(f => (
-              <button
+              <button aria-pressed={quizFilter === f.id}
                 key={f.id}
                 onClick={() => setQuizFilter(f.id as typeof quizFilter)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
@@ -638,7 +638,7 @@ export const CivicsEuLab: React.FC = () => {
           </details>
           <div className="flex flex-wrap gap-2">
                 {CIVICS_CASE_TASKS.map((c, idx) => (
-                  <button
+                  <button aria-pressed={activeCase.id === c.id}
                     key={c.id}
                     onClick={() => setSelectedCaseId(c.id)}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${

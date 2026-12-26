@@ -373,7 +373,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
             <span>5 кутии на Лайтнер (Spaced Repetition):</span>
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
-            <button
+            <button aria-pressed={selectedBoxFilter === 'all' && !onlyReviewMode}
               type="button"
               onClick={() => applyFilter('all', false)}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
@@ -384,7 +384,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
             >
               Всички ({flashcards.length})
             </button>
-            <button
+            <button aria-pressed={selectedBoxFilter === 'due'}
               type="button"
               onClick={() => applyFilter('due', false)}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
@@ -395,7 +395,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
             >
               За преговор днес ({leitnerSummary.dueIds.length})
             </button>
-            <button
+            <button aria-pressed={selectedBoxFilter === 'global_due'}
               type="button"
               onClick={() => applyFilter('global_due', false)}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
@@ -418,7 +418,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
             const count = leitnerSummary.boxCounts[box] ?? 0;
             const isSelected = selectedBoxFilter === box;
             return (
-              <button
+              <button aria-pressed={isSelected}
                 key={box}
                 type="button"
                 disabled={count === 0 && !isSelected}

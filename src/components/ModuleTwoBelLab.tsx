@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { copyText } from '../lib/clipboard';
 import {
   Sparkles,
   BookOpen,
@@ -82,9 +83,11 @@ export const ModuleTwoBelLab: React.FC = () => {
   const currentQ: ModuleTwoQuestion | undefined = filteredQuestions[questionIdx];
 
   const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedText(text);
-    setTimeout(() => setCopiedText(null), 2000);
+    void copyText(text).then((ok) => {
+      if (!ok) return;
+      setCopiedText(text);
+      setTimeout(() => setCopiedText(null), 2000);
+    });
   };
 
   const handleAnswerSelect = (idx: number) => {
@@ -174,7 +177,7 @@ export const ModuleTwoBelLab: React.FC = () => {
             const Icon = tab.icon;
             const isActive = activeSubTab === tab.id;
             return (
-              <button
+              <button aria-pressed={isActive}
                 key={tab.id}
                 onClick={() => setActiveSubTab(tab.id as typeof activeSubTab)}
                 className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
@@ -205,7 +208,7 @@ export const ModuleTwoBelLab: React.FC = () => {
             {FIGURES_AND_TROPES.map(item => {
               const isSelected = item.id === activeFigure.id;
               return (
-                <button
+                <button aria-pressed={isSelected}
                   key={item.id}
                   onClick={() => setSelectedFigureId(item.id)}
                   className={`w-full p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
@@ -339,7 +342,7 @@ export const ModuleTwoBelLab: React.FC = () => {
                 { id: 'paronym', label: 'Двойки пароними' },
                 { id: 'idiom', label: 'Фразеологизми' }
               ].map(f => (
-                <button
+                <button aria-pressed={lexFilter === f.id}
                   key={f.id}
                   onClick={() => setLexFilter(f.id as typeof lexFilter)}
                   className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
@@ -415,7 +418,7 @@ export const ModuleTwoBelLab: React.FC = () => {
             {READING_SYNTHESIS_TASKS.map(task => {
               const isSelected = task.id === activeSynthesis.id;
               return (
-                <button
+                <button aria-pressed={isSelected}
                   key={task.id}
                   onClick={() => {
                     setSelectedSynthesisId(task.id);
@@ -641,7 +644,7 @@ export const ModuleTwoBelLab: React.FC = () => {
             {TASK_41_BLUEPRINTS.map(bp => {
               const isSelected = bp.id === activeTask41.id;
               return (
-                <button
+                <button aria-pressed={isSelected}
                   key={bp.id}
                   onClick={() => setSelectedTask41Id(bp.id)}
                   className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
@@ -846,7 +849,7 @@ export const ModuleTwoBelLab: React.FC = () => {
                 { id: 'lexicology', label: 'Пароними и фразеологизми' },
                 { id: 'reading', label: 'Стил и текст' }
               ].map(cat => (
-                <button
+                <button aria-pressed={quizFilter === cat.id}
                   key={cat.id}
                   onClick={() => {
                     setQuizFilter(cat.id as typeof quizFilter);

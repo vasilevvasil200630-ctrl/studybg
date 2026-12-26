@@ -487,7 +487,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
 
         {/* 3 Main Mode Tabs */}
         <div className="mt-6 pt-5 border-t border-slate-200 flex flex-wrap gap-2">
-          <button
+          <button aria-pressed={activeMode === 'step-by-step'}
             onClick={() => setActiveMode('step-by-step')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeMode === 'step-by-step'
@@ -499,7 +499,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
             <span>1. Пошагови задачи с чертежи (Зад. 16–17 / 26–28)</span>
           </button>
 
-          <button
+          <button aria-pressed={activeMode === 'live-solvers'}
             onClick={() => setActiveMode('live-solvers')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeMode === 'live-solvers'
@@ -511,7 +511,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
             <span>2. Живи Решавачи (Виет, Прогресии & Триъгълник)</span>
           </button>
 
-          <button
+          <button aria-pressed={activeMode === 'quiz'}
             onClick={() => setActiveMode('quiz')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeMode === 'quiz'
@@ -528,7 +528,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
       {/* Category Filter Strip (Used in Mode 1 and Mode 3) */}
       {activeMode !== 'live-solvers' && (
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <button aria-pressed={selectedCategory === 'all'}
             onClick={() => setSelectedCategory('all')}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               selectedCategory === 'all'
@@ -539,7 +539,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
             Всички раздели ({MATH_CATEGORIES.length})
           </button>
           {MATH_CATEGORIES.map((cat) => (
-            <button
+            <button aria-pressed={selectedCategory === cat.id}
               key={cat.id}
               onClick={() => {
                 setSelectedCategory(cat.id);
@@ -574,7 +574,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
               const stepsDone = revealedStepsCount[prob.id] ?? 0;
               const isCompleted = stepsDone === prob.steps.length;
               return (
-                <button
+                <button aria-pressed={isSelected}
                   key={prob.id}
                   onClick={() => setActiveProblemId(prob.id)}
                   className={`w-full text-left p-4 rounded-xl border transition-all cursor-pointer ${
@@ -963,7 +963,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
                 </h3>
               </div>
               <div className="flex items-center gap-2">
-                <button
+                <button aria-pressed={progType === 'arithmetic'}
                   onClick={() => setProgType('arithmetic')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
                     progType === 'arithmetic'
@@ -973,7 +973,7 @@ export const MathStemLab: React.FC<MathStemLabProps> = ({ onOpenFormulaModal }) 
                 >
                   ÷ Аритметична (a₁, d)
                 </button>
-                <button
+                <button aria-pressed={progType === 'geometric'}
                   onClick={() => setProgType('geometric')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
                     progType === 'geometric'

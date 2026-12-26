@@ -57,7 +57,7 @@ export const SciencePhysicsTab: React.FC = () => {
             </div>
 
             <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold">
-              <button
+              <button aria-pressed={circuitMode === 'series'}
                 onClick={() => setCircuitMode('series')}
                 className={`px-3 py-1.5 rounded-lg cursor-pointer ${
                   circuitMode === 'series' ? 'bg-blue-600 text-white' : 'text-slate-600'
@@ -65,7 +65,7 @@ export const SciencePhysicsTab: React.FC = () => {
               >
                 Последователно (R = R₁ + R₂)
               </button>
-              <button
+              <button aria-pressed={circuitMode === 'parallel'}
                 onClick={() => setCircuitMode('parallel')}
                 className={`px-3 py-1.5 rounded-lg cursor-pointer ${
                   circuitMode === 'parallel' ? 'bg-blue-600 text-white' : 'text-slate-600'
@@ -161,7 +161,7 @@ export const SciencePhysicsTab: React.FC = () => {
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {PHOTOELECTRIC_METALS.map((m, idx) => (
-                  <button
+                  <button aria-pressed={selectedMetalIdx === idx}
                     key={m.name}
                     onClick={() => setSelectedMetalIdx(idx)}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${

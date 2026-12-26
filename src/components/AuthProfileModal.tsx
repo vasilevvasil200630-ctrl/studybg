@@ -653,7 +653,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                     }
                   ] as const
                 ).map((tab) => (
-                  <button
+                  <button aria-pressed={badgeFilter === tab.id}
                     key={tab.id}
                     type="button"
                     onClick={() => setBadgeFilter(tab.id)}

@@ -14,60 +14,59 @@ const MYSTERY_LESSON_MAP: Record<string, string> = {
   'mystery-simeon-golden-age': 'history-simeon-golden-age',
   
   // April Uprising and Liberation
-  'mystery-levski-grave': 'history-april-uprising',
-  'mystery-botev-death': 'history-april-uprising',
+  'mystery-levski-grave': 'mon10-hist-levski-botev-karavelov',
+  'mystery-botev-death': 'mon10-hist-levski-botev-karavelov',
   
   // First Bulgarian Empire
   'mystery-madara-rider': 'history-asparukh-681',
   'mystery-pliska-rosetta': 'history-asparukh-681',
   
   // Second Bulgarian Empire & Medieval Books
-  'mystery-kaloyan-death': 'history-simeon-golden-age',
-  'mystery-tarnovo-lost-library': 'history-simeon-golden-age',
+  'mystery-kaloyan-death': 'mon10-hist-kaloyan',
+  'mystery-tarnovo-lost-library': 'mon10-hist-second-tsardom-culture',
   
   // Folk & Revival
   'mystery-valchan-gold': 'history-april-uprising',
 
   // New Conspiracy & Esoteric Dossiers -> Connected School Lessons
-  'mystery-magura-cosmic-code': 'bio-dna-replication-protein',
-  'mystery-belintash-energy-triangle': 'geo-bulgaria-relief-climate-waters',
+  'mystery-magura-cosmic-code': 'mon10-hist-prehistory',
+  'mystery-belintash-energy-triangle': 'mon10-hist-thracian-heritage',
   'mystery-bogomils-secret-book-grail': 'hist-christianization-boris-cyrillic',
   'mystery-voynich-bulgarian-trace': 'hist-christianization-boris-cyrillic',
-  'mystery-black-sea-deluge-ships': 'geo-bulgaria-climate-waters-dzi',
+  'mystery-black-sea-deluge-ships': 'mon10-geo-natural-regions',
   'mystery-tesla-wardencliffe-files': 'phys-electricity-ohm-joule',
-  'mystery-thracian-110hz-resonance': 'phys-newton-laws-mechanics',
-  'mystery-lozanov-suggestopedia-vanga': 'bio-dna-replication-protein',
-  'mystery-krum-greek-fire-mesembria': 'hist-christianization-boris-cyrillic',
+  'mystery-thracian-110hz-resonance': 'mon9-phys-sound',
+  'mystery-lozanov-suggestopedia-vanga': 'mon8-phil-personal-development',
+  'mystery-krum-greek-fire-mesembria': 'mon10-hist-krum-omurtag',
   'mystery-danov-paneurhythmy-rila-code': 'phil-ethics-law-democracy-economy',
-  'conspiracy-tsarichina-operation-slava': 'bio-cell-cycle-mitosis-meiosis',
-  'conspiracy-bastet-malko-tarnovo': 'history-asparukh-681',
+  'conspiracy-bastet-malko-tarnovo': 'mon10-hist-thracian-heritage',
   'conspiracy-devil-throat-harman-kaya': 'geo-bulgaria-climate-waters-dzi',
-  'conspiracy-tsar-boris-iii-death': 'history-balkan-wars-ww1-catastrophes',
+  'conspiracy-tsar-boris-iii-death': 'mon10-hist-ww2-bulgaria',
   'conspiracy-boyan-magus-venice': 'history-simeon-golden-age',
   'conspiracy-atanasoff-abc-enigma': 'cs-algorithms-oop-databases-8-12',
-  'conspiracy-surva-kukeri-pineal-frequency': 'phys-thermodynamics-ideal-gas-dzi',
+  'conspiracy-surva-kukeri-pineal-frequency': 'mon10-hist-thracian-heritage',
   'conspiracy-ivan-rila-testament': 'hist-christianization-boris-cyrillic',
-  'conspiracy-samuil-blinded-army-secret-vault': 'history-simeon-golden-age',
+  'conspiracy-samuil-blinded-army-secret-vault': 'mon10-hist-samuil',
   'conspiracy-nestinarstvo-quantum-biophysics': 'phys-thermodynamics-ideal-gas-dzi',
   'conspiracy-musala-cosmic-station-stalin': 'phys-quantum-nuclear-astrophysics',
-  'conspiracy-orpheus-severed-head-oracle': 'bel-7-edna-balgarka',
-  'conspiracy-varna-gold-golden-ratio': 'math-derivatives-extremums-dzi',
-  'conspiracy-pobiti-kamani-energy-matrix': 'chem-redox-electrochemistry-dzi',
-  'conspiracy-rakovski-secret-diplomacy-ciphers': 'history-april-uprising',
+  'conspiracy-orpheus-severed-head-oracle': 'mon10-hist-thracian-heritage',
+  'conspiracy-varna-gold-golden-ratio': 'mon10-hist-prehistory',
+  'conspiracy-pobiti-kamani-energy-matrix': 'geo-bulgaria-relief-climate-waters',
+  'conspiracy-rakovski-secret-diplomacy-ciphers': 'mon10-hist-rakovski',
   'conspiracy-bulgaria-space-superpower-svet-lyulin': 'phys-quantum-nuclear-astrophysics',
   'conspiracy-vmro-secret-gold-archives': 'bel-talev-dimov-romani-dzi',
-  'conspiracy-strandzha-sveta-marina-indipasha': 'geo-bulgaria-climate-waters-dzi',
-  'conspiracy-kardzhali-stone-wedding-mushrooms': 'chem-redox-electrochemistry-dzi',
+  'conspiracy-strandzha-sveta-marina-indipasha': 'mon10-hist-thracian-heritage',
+  'conspiracy-kardzhali-stone-wedding-mushrooms': 'geo-bulgaria-relief-climate-waters',
 };
 
 const HERITAGE_LESSON_MAP: Record<string, string> = {
   'heritage-preslav-school': 'history-simeon-golden-age',
   'heritage-madara-rider': 'history-asparukh-681',
   'heritage-pliska-great-basilica': 'history-asparukh-681',
-  'heritage-rila-monastery': 'history-simeon-golden-age',
+  'heritage-rila-monastery': 'mon10-hist-golden-age',
   'heritage-cyrillic-alphabet': 'hist-christianization-boris-cyrillic',
   'heritage-nadjakov-photoelectrets': 'phys-quantum-nuclear-astrophysics',
-  'heritage-petar-petrov-pulsar': 'phys-electricity-ohm-joule',
+  'heritage-petar-petrov-pulsar': 'mon9-phys-semiconductors',
   'heritage-space-greenhouse-svet': 'bio-dna-replication-protein',
   'heritage-viden-tabakov-apollo11': 'phys-newton-laws-mechanics',
 };
@@ -100,8 +99,8 @@ export function findLessonForMystery(
   // 1. Direct key override
   const directLessonId = MYSTERY_LESSON_MAP[mystery.id];
   if (directLessonId) {
-    const directMatch = lessons.find(l => l.id === directLessonId);
-    if (directMatch) return directMatch;
+    // Още незареден урок → няма връзка, вместо друг урок по прилика в заглавието
+    return lessons.find(l => l.id === directLessonId);
   }
 
   // 2. Specific title/keyword matching for Simeon and the Golden Age
@@ -124,11 +123,8 @@ export function findLessonForMystery(
     if (asparukhLesson) return asparukhLesson;
   }
 
-  // 5. Fallback keyword heuristic
-  return lessons.find(l => {
-    const lTitle = l.title.toLowerCase();
-    return lTitle.includes(mTitle.slice(0, 10)) || mTitle.includes(lTitle.slice(0, 10));
-  });
+  // Без сигурна връзка не препращаме към случаен урок
+  return undefined;
 }
 
 /**
@@ -142,8 +138,8 @@ export function findLessonForHeritageItem(
 
   const directLessonId = HERITAGE_LESSON_MAP[item.id];
   if (directLessonId) {
-    const directMatch = lessons.find(l => l.id === directLessonId);
-    if (directMatch) return directMatch;
+    // Още незареден урок → няма връзка, вместо друг урок по прилика в заглавието
+    return lessons.find(l => l.id === directLessonId);
   }
 
   const titleLower = item.title.toLowerCase();
@@ -172,8 +168,8 @@ export function findLessonForTimelineEvent(
   const eventYear = Number(event.year);
   const directLessonId = TIMELINE_YEAR_MAP[eventYear];
   if (directLessonId) {
-    const directMatch = lessons.find(l => l.id === directLessonId);
-    if (directMatch) return directMatch;
+    // Още незареден урок → няма връзка, вместо друг урок по прилика в заглавието
+    return lessons.find(l => l.id === directLessonId);
   }
 
   const eTitle = event.title.toLowerCase();
@@ -201,3 +197,10 @@ export function findLessonForTimelineEvent(
 
   return undefined;
 }
+
+/** Всички уроци, към които препраща „Обща култура“ (за проверка, че съществуват) */
+export const linkedCultureLessonIds = (): string[] => [
+  ...Object.values(MYSTERY_LESSON_MAP),
+  ...Object.values(HERITAGE_LESSON_MAP),
+  ...Object.values(TIMELINE_YEAR_MAP)
+];

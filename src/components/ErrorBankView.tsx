@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
+import { copyText } from '../lib/clipboard';
 import { AlertCircle, CheckCircle2, RotateCcw, Trash2, Check, BookOpen, ArrowRight, Sparkles, Loader2 } from 'lucide-react';
 import { errorBankService, type SavedErrorItem } from '../services/errorBankService';
 import { analyzeErrorBankWithGemini, type ErrorBankAiDiagnosis, AI_EXAMINER_LABEL } from '../services/geminiService';
@@ -61,9 +62,11 @@ export const ErrorBankView: React.FC<ErrorBankViewProps> = ({
   };
 
   const handleCopyNote = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+    void copyText(text).then((ok) => {
+      if (!ok) return;
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    });
   };
 
   const handleOpenLesson = (err: SavedErrorItem) => {
@@ -215,7 +218,7 @@ export const ErrorBankView: React.FC<ErrorBankViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         {/* Filter Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          <button
+          <button aria-pressed={filter === 'all'}
             onClick={() => setFilter('all')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
               filter === 'all'
@@ -225,7 +228,7 @@ export const ErrorBankView: React.FC<ErrorBankViewProps> = ({
           >
             Всички ({errors.length})
           </button>
-          <button
+          <button aria-pressed={filter === 'quiz'}
             onClick={() => setFilter('quiz')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
               filter === 'quiz'
@@ -235,7 +238,7 @@ export const ErrorBankView: React.FC<ErrorBankViewProps> = ({
           >
             Сгрешени въпроси ({errors.filter(e => e.type === 'quiz_question').length})
           </button>
-          <button
+          <button aria-pressed={filter === 'exam'}
             onClick={() => setFilter('exam')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
               filter === 'exam'
@@ -245,7 +248,7 @@ export const ErrorBankView: React.FC<ErrorBankViewProps> = ({
           >
             От изпитните варианти ({errors.filter(e => e.type === 'exam_task').length})
           </button>
-          <button
+          <button aria-pressed={filter === 'audit'}
             onClick={() => setFilter('audit')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
               filter === 'audit'

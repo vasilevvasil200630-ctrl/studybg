@@ -353,7 +353,7 @@ export const ExamTestPaperGenerator: React.FC<ExamTestPaperGeneratorProps> = ({
 
         {/* Mode Switcher Bar: Lesson Control Test vs Official DIPPK Written Ticket */}
         <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
-          <button
+          <button aria-pressed={paperMode === 'lesson'}
             onClick={() => setPaperMode('lesson')}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               paperMode === 'lesson'
@@ -363,7 +363,7 @@ export const ExamTestPaperGenerator: React.FC<ExamTestPaperGeneratorProps> = ({
           >
             Класна Контролна Работа / ДЗИ & Профилиран Тест (по урок)
           </button>
-          <button
+          <button aria-pressed={paperMode === 'dippk_ticket'}
             onClick={() => setPaperMode('dippk_ticket')}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               paperMode === 'dippk_ticket'
@@ -380,7 +380,7 @@ export const ExamTestPaperGenerator: React.FC<ExamTestPaperGeneratorProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs print:hidden">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-slate-500 pl-1">Вариант:</span>
-          <button
+          <button aria-pressed={activeGroup === 'A'}
             onClick={() => setActiveGroup('A')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               activeGroup === 'A'
@@ -390,7 +390,7 @@ export const ExamTestPaperGenerator: React.FC<ExamTestPaperGeneratorProps> = ({
           >
             Вариант А (Група 1)
           </button>
-          <button
+          <button aria-pressed={activeGroup === 'B'}
             onClick={() => setActiveGroup('B')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               activeGroup === 'B'

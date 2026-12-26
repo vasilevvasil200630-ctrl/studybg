@@ -58,7 +58,7 @@ export const HistoryTimelineView: React.FC<HistoryTimelineViewProps> = ({
         {/* Period Selector */}
         <div className="flex items-center gap-1.5 overflow-x-auto pt-4 no-scrollbar">
           {periods.map(period => (
-            <button
+            <button aria-pressed={selectedPeriod === period}
               key={period}
               onClick={() => setSelectedPeriod(period)}
               className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${

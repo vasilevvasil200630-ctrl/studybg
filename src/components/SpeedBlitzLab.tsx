@@ -704,7 +704,7 @@ export const SpeedBlitzLab: React.FC = () => {
 
               {/* Solo vs Classroom Team Duel Switcher */}
               <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold">
-                <button
+                <button aria-pressed={matchMode === 'solo'}
                   disabled={gameState === 'playing'}
                   onClick={() => setMatchMode('solo')}
                   className={`px-3 py-1 rounded-lg cursor-pointer transition-all ${
@@ -715,7 +715,7 @@ export const SpeedBlitzLab: React.FC = () => {
                 >
                   Индивидуален Спринт
                 </button>
-                <button
+                <button aria-pressed={matchMode === 'duel'}
                   disabled={gameState === 'playing'}
                   onClick={() => setMatchMode('duel')}
                   className={`px-3 py-1 rounded-lg cursor-pointer transition-all ${
@@ -754,7 +754,7 @@ export const SpeedBlitzLab: React.FC = () => {
         {/* Category Filter Buttons */}
         <div className="mt-6 pt-5 border-t border-slate-100 flex flex-wrap gap-2">
           {categories.map(cat => (
-            <button
+            <button aria-pressed={selectedCategory === cat.id}
               key={cat.id}
               disabled={gameState === 'playing'}
               onClick={() => setSelectedCategory(cat.id)}

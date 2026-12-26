@@ -100,7 +100,7 @@ export const ScienceBiologyTab: React.FC = () => {
             {/* Preset Buttons */}
             <div className="flex flex-wrap gap-1.5">
               {DNA_PRESETS.map((preset, idx) => (
-                <button
+                <button aria-pressed={dnaInput === preset.dnaTemplate}
                   key={idx}
                   onClick={() => {
                     setDnaInput(preset.dnaTemplate);

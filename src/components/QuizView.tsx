@@ -550,7 +550,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
 
           {/* Worksheet Tabs */}
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <button aria-pressed={worksheetTab === 'A'}
               type="button"
               onClick={() => setWorksheetTab('A')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
@@ -561,7 +561,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
             >
               Група А ({worksheetData.groupA.length} въпроса)
             </button>
-            <button
+            <button aria-pressed={worksheetTab === 'B'}
               type="button"
               onClick={() => setWorksheetTab('B')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
@@ -572,7 +572,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
             >
               Група Б ({worksheetData.groupB.length} въпроса)
             </button>
-            <button
+            <button aria-pressed={worksheetTab === 'KEY'}
               type="button"
               onClick={() => setWorksheetTab('KEY')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${

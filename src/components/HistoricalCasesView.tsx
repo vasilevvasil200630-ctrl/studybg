@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { copyText } from '../lib/clipboard';
 import {
   HISTORICAL_CASES_DATA,
   type HistoricalSource
@@ -119,11 +120,11 @@ export const HistoricalCasesView: React.FC<HistoricalCasesViewProps> = () => {
   // Handle Copy Draft to Clipboard
   const handleCopyDraft = () => {
     if (!essayDraft) return;
-    navigator.clipboard.writeText(
-      `【Историческо есе / Анализ】\nТема: ${activeCase.title}\n\n${essayDraft}\n\n(Подготвено чрез StudyBG • https://studybg.vercel.app)`
-    );
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2000);
+    void copyText(`【Историческо есе / Анализ】\nТема: ${activeCase.title}\n\n${essayDraft}\n\n(Подготвено чрез StudyBG • https://studybg.vercel.app)`).then((ok) => {
+      if (!ok) return;
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    });
   };
 
   // Toggle checklist item
@@ -216,7 +217,7 @@ export const HistoricalCasesView: React.FC<HistoricalCasesViewProps> = () => {
               { id: 'revival', label: 'Възраждане (XVIII–XIX в.)' },
               { id: 'modern', label: 'Нова история (1878–1945)' }
             ].map((epoch) => (
-              <button
+              <button aria-pressed={selectedEpoch === epoch.id}
                 key={epoch.id}
                 onClick={() => setSelectedEpoch(epoch.id)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
@@ -258,7 +259,7 @@ export const HistoricalCasesView: React.FC<HistoricalCasesViewProps> = () => {
             {filteredCases.map((c) => {
               const isSelected = c.id === activeCase.id;
               return (
-                <button
+                <button aria-pressed={isSelected}
                   key={c.id}
                   onClick={() => setSelectedCaseId(c.id)}
                   className={`w-full text-left p-4 rounded-xl transition-all border ${

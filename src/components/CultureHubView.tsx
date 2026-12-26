@@ -1,4 +1,5 @@
 import React, { useState, lazy, Suspense, useEffect } from 'react';
+import { copyText } from '../lib/clipboard';
 import {
   Compass,
   Search,
@@ -57,6 +58,8 @@ interface CultureHubViewProps {
   onNavigateTab?: (tab: AppNavTab) => void;
   onSwitchToStudy?: () => void;
   lessons?: LessonData[];
+  /** Досието показва свързания урок — каталогът се зарежда при първото отворено досие */
+  onRequestFullCurriculum?: () => void;
 }
 
 export const CultureHubView: React.FC<CultureHubViewProps> = ({
@@ -65,6 +68,7 @@ export const CultureHubView: React.FC<CultureHubViewProps> = ({
   onSelectLesson,
   onNavigateTab,
   onSwitchToStudy,
+  onRequestFullCurriculum,
   lessons = []
 }) => {
   // =========================================================================
@@ -73,6 +77,9 @@ export const CultureHubView: React.FC<CultureHubViewProps> = ({
   const [selectedMysteryCategory, setSelectedMysteryCategory] = useState<string>('all');
   const [mysterySearchQuery, setMysterySearchQuery] = useState<string>('');
   const [expandedMysteryId, setExpandedMysteryId] = useState<string | null>(null);
+  useEffect(() => {
+    if (expandedMysteryId) onRequestFullCurriculum?.();
+  }, [expandedMysteryId, onRequestFullCurriculum]);
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
 
   // Спира гласовото четене, когато потребителят напусне изгледа
@@ -137,9 +144,11 @@ export const CultureHubView: React.FC<CultureHubViewProps> = ({
 
   const handleShareMystery = (item: UnsolvedMysteryItem) => {
     const shareText = `Неразгадана загадка: ${item.title} (${item.unsolvedYearOrPeriod})\n${item.subtitle}\nПрочети повече в StudyBG: https://studybg.vercel.app#mysteries`;
-    navigator.clipboard.writeText(shareText);
-    setCopiedMysteryId(item.id);
-    setTimeout(() => setCopiedMysteryId(null), 2000);
+    void copyText(shareText).then((ok) => {
+      if (!ok) return;
+      setCopiedMysteryId(item.id);
+      setTimeout(() => setCopiedMysteryId(null), 2000);
+    });
   };
 
   const handleToggleMysteryAudio = (item: UnsolvedMysteryItem) => {
@@ -286,7 +295,7 @@ export const CultureHubView: React.FC<CultureHubViewProps> = ({
           {/* Categories Selector */}
           <div className="flex items-center gap-1.5 overflow-x-auto p-1.5 rounded-xl bg-slate-100 border border-slate-200 no-scrollbar">
             {mysteryCategories.map((cat) => (
-              <button
+              <button aria-pressed={selectedMysteryCategory === cat.id}
                 key={cat.id}
                 onClick={() => setSelectedMysteryCategory(cat.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
@@ -453,7 +462,7 @@ export const CultureHubView: React.FC<CultureHubViewProps> = ({
                         </button>
                       </div>
 
-                      <button
+                      <button aria-expanded={isExpanded}
                         onClick={() => {
                           const willExpand = !isExpanded;
                           setExpandedMysteryId(willExpand ? item.id : null);
@@ -686,7 +695,7 @@ export const CultureHubView: React.FC<CultureHubViewProps> = ({
                   { id: 'geography', label: 'География & Природа' },
                   { id: 'culture', label: 'Култура & Наука' },
                 ].map((cat) => (
-                  <button
+                  <button aria-pressed={triviaCategory === cat.id}
                     key={cat.id}
                     onClick={() => {
                       setTriviaCategory(cat.id);
@@ -914,7 +923,7 @@ export const CultureHubView: React.FC<CultureHubViewProps> = ({
           {/* Category Filter Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto p-1.5 rounded-xl bg-slate-100 border border-slate-200 no-scrollbar">
             {mythCategories.map((cat) => (
-              <button
+              <button aria-pressed={selectedMythCategory === cat.id}
                 key={cat.id}
                 onClick={() => setSelectedMythCategory(cat.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${

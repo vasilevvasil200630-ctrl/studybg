@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { copyText } from '../lib/clipboard';
 import {
   Globe,
   Search,
@@ -76,9 +77,11 @@ export const CultureHeritageView: React.FC<CultureHeritageViewProps> = ({
 
   const handleShare = (item: HeritageItem) => {
     const shareText = `Български принос към света: ${item.title} (${item.periodOrYear})\n${item.shortDescription}\nЛюбопитен факт: ${item.fascinatingFact}\nНаучи повече в StudyBG: https://studybg.vercel.app#heritage`;
-    navigator.clipboard.writeText(shareText);
-    setCopiedId(item.id);
-    setTimeout(() => setCopiedId(null), 2000);
+    void copyText(shareText).then((ok) => {
+      if (!ok) return;
+      setCopiedId(item.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    });
   };
 
   const handleToggleAudio = (item: HeritageItem) => {
@@ -132,7 +135,7 @@ export const CultureHeritageView: React.FC<CultureHeritageViewProps> = ({
         <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-amber-200/60">
           <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
             {categories.map((c) => (
-              <button
+              <button aria-pressed={selectedCategory === c.id}
                 key={c.id}
                 onClick={() => setSelectedCategory(c.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
@@ -248,7 +251,7 @@ export const CultureHeritageView: React.FC<CultureHeritageViewProps> = ({
 
               {/* Fascinating Fact (Expanded or Click to see) */}
               <div className="mt-3 pt-3 border-t border-slate-100">
-                <button
+                <button aria-expanded={isExpanded}
                   onClick={() => setExpandedId(isExpanded ? null : item.id)}
                   className="w-full flex items-center justify-between text-xs font-semibold text-blue-700 hover:text-blue-900 transition-colors"
                 >

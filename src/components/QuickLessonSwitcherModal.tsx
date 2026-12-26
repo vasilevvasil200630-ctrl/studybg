@@ -126,7 +126,7 @@ export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> =
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider shrink-0 mr-0.5">Етап:</span>
             {STAGE_OPTIONS.map((opt) => (
-              <button
+              <button aria-pressed={selectedStage === opt.id}
                 key={opt.id}
                 onClick={() => setSelectedStage(opt.id)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors flex items-center gap-1.5 ${
@@ -163,7 +163,7 @@ export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> =
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider shrink-0 mr-0.5">Предмет:</span>
             {subjects.map((subj) => (
-              <button
+              <button aria-pressed={selectedSubject === subj}
                 key={subj}
                 onClick={() => setSelectedSubject(subj)}
                 className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${

@@ -32,7 +32,7 @@ export const ScienceQuizTab: React.FC = () => {
       <search className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {(['Всички', 'Биология', 'Химия', 'Физика'] as const).map((subj) => (
-            <button
+            <button aria-pressed={subjectFilter === subj}
               key={subj}
               type="button"
               onClick={() => {

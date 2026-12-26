@@ -25,7 +25,7 @@ import {
   Settings,
   RefreshCw
 } from 'lucide-react';
-import { authService, getCachedGoogleProfile } from '../services/authService';
+import { authService, describeAccountDeletion, getCachedGoogleProfile } from '../services/authService';
 import { analyticsService } from '../services/analyticsService';
 import {
   COOKIE_CONSENT_UPDATED_EVENT,
@@ -288,16 +288,16 @@ export const LegalPoliciesModal: React.FC<LegalPoliciesModalProps> = ({
   const handleEraseAllUserData = async () => {
     setIsDeleting(true);
     try {
-      await authService.deleteCloudAccountDataAndSignOut();
+      const res = await authService.deleteCloudAccountDataAndSignOut();
       setConfirmWipe(false);
       setGdprActionNotice({
-        type: 'success',
-        text: 'Всички ваши облачни (Google профил в Supabase), абонаментни и локални данни (вкл. Leitner карти и Родителски портал) бяха окончателно изтрити съгласно чл. 17 от GDPR („Право да бъдеш забравен“).'
+        type: res.ok ? 'success' : 'info',
+        text: describeAccountDeletion(res)
       });
     } catch {
       setGdprActionNotice({
         type: 'info',
-        text: 'Локалните и сесийните данни бяха изчистени.'
+        text: 'Изтриването не завърши. Опитайте отново по-късно.'
       });
     } finally {
       setIsDeleting(false);

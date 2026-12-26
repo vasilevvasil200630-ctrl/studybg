@@ -338,7 +338,7 @@ export const analyticsService = {
           section: entry.section,
           lesson_id: entry.lessonId || null,
           lesson_title: entry.lessonTitle || null,
-          dwell_seconds: entry.dwellSecondsOnPage,
+          dwell_seconds: Math.round(entry.dwellSecondsOnPage),
           created_at: entry.createdAt
         });
         if (!error) {

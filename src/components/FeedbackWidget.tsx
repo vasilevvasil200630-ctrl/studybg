@@ -67,6 +67,7 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
+  const [sendFailed, setSendFailed] = useState<boolean>(false);
 
   useEffect(() => {
     const onOpenEvent = () => {
@@ -83,7 +84,7 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
     if (!message.trim()) return;
     setIsSubmitting(true);
     try {
-      await analyticsService.submitFeedback({
+      const res = await analyticsService.submitFeedback({
         rating,
         category,
         message: message.trim(),
@@ -93,6 +94,8 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
         lessonTitle: currentLessonTitle,
         dwellSecondsOnPage: activeDwellSeconds
       });
+      setSendFailed(!res.savedToCloud);
+      if (!res.savedToCloud) return;
       setSubmittedSuccess(true);
       setMessage('');
     } finally {
@@ -328,6 +331,12 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
                         Използва се единствено за обратна връзка по сигнала ви и не се включва в бюлетини (чл. 5, ал. 1, б. „б“ GDPR).
                       </p>
                     </div>
+
+                    {sendFailed && (
+                      <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+                        Мнението не беше изпратено — няма връзка със сървъра. Текстът ти е запазен, опитай отново по-късно.
+                      </p>
+                    )}
 
                     <div className="pt-1 flex items-center justify-end gap-2">
                       <button

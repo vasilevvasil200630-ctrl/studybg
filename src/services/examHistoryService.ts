@@ -1,3 +1,4 @@
+import { isForeignLocalData } from '../lib/localDataOwner';
 import { isSupabaseConfigured } from './supabaseConfig';
 
 export interface ExamAttemptRecord {
@@ -178,7 +179,7 @@ export const examHistoryService = {
     try {
       const { supabase, getExistingSupabaseSession } = await import('./supabaseClient');
       const session = await getExistingSupabaseSession();
-      if (!session) return { downloaded: 0, uploaded: 0 };
+      if (!session || isForeignLocalData(session.user.id, localStorage)) return { downloaded: 0, uploaded: 0 };
 
       const { data, error } = await supabase
         .from('exam_attempts')
@@ -295,7 +296,7 @@ async function pushAttemptsToCloud(records: ExamAttemptRecord[]): Promise<number
   try {
     const { supabase, getExistingSupabaseSession } = await import('./supabaseClient');
     const session = await getExistingSupabaseSession();
-    if (!session || session.user.is_anonymous) return 0;
+    if (!session || session.user.is_anonymous || isForeignLocalData(session.user.id, localStorage)) return 0;
     const { error } = await supabase.from('exam_attempts').upsert(
       records.map((r) => ({
         id: r.id,

@@ -1,5 +1,5 @@
 import type { User } from '@supabase/supabase-js';
-import { isSupabaseConfigured } from './supabaseConfig';
+import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from './supabaseConfig';
 import {
   studyProgressService,
   computeDailyStreakStats,
@@ -27,6 +27,14 @@ import {
   COOKIE_STORAGE_KEY,
   clearAnalyticsCookies
 } from '../lib/consent';
+import {
+  CACHED_PROFILE_KEY,
+  LAST_SYNC_AT_KEY,
+  LOCAL_OWNER_KEY,
+  claimLocalData,
+  hideLocalData,
+  isOtherStudentsStash
+} from '../lib/localDataOwner';
 
 export interface GoogleUserProfile {
   id: string;
@@ -51,8 +59,6 @@ export interface CloudProfileSyncResult {
   error?: string;
 }
 
-const CACHED_PROFILE_KEY = 'studybg_cached_google_profile_v1';
-const LAST_SYNC_AT_KEY = 'studybg_last_cloud_sync_v1';
 export const AUTH_SYNC_EVENT = 'studybg:auth-or-progress-updated';
 
 type AuthProfileListener = (profile: GoogleUserProfile | null) => void;
@@ -199,6 +205,11 @@ function cleanOAuthSuccessParamsFromUrl(): void {
 function ensureAutoSyncWindowListener(): void {
   if (autoSyncListenerAttached || typeof window === 'undefined') return;
   autoSyncListenerAttached = true;
+
+  // Друг ученик е влязъл в съседен раздел: този още държи стари данни в паметта
+  window.addEventListener('storage', (e) => {
+    if (e.key === LOCAL_OWNER_KEY && e.oldValue && e.oldValue !== e.newValue) window.location.reload();
+  });
 
   window.addEventListener(LOCAL_DATA_MUTATED_EVENT, () => {
     const cached = getCachedGoogleProfile();
@@ -489,18 +500,60 @@ export function mergeExamHistoryRecords(
     .slice(0, 200);
 }
 
+/** Съобщение за ученика. Техническата причина отива само в конзолата — адресът може да е подправен. */
 export function formatGoogleAuthError(rawMessage: string): string {
   const lower = rawMessage.toLowerCase();
-  if (lower.includes('provider is not enabled') || lower.includes('unsupported provider')) {
-    return 'Входът с Google все още не е активиран в Supabase Dashboard (Authentication → Providers → Google → Enable).';
+  console.info('Google sign-in error:', rawMessage);
+  if (lower.includes('access_denied') || lower.includes('denied')) {
+    return 'Входът с Google беше отказан. Можеш да опиташ отново, когато пожелаеш.';
   }
-  if (lower.includes('redirect_uri') || lower.includes('redirect url')) {
-    return 'Адресът за пренасочване (Redirect URL) не е добавен в настройките на Supabase Auth / Google Cloud Console.';
+  if (
+    lower.includes('provider is not enabled') ||
+    lower.includes('unsupported provider') ||
+    lower.includes('redirect') ||
+    lower.includes('invalid_client') ||
+    lower.includes('unauthorized_client')
+  ) {
+    return SIGN_IN_UNAVAILABLE;
   }
-  if (lower.includes('invalid_client') || lower.includes('unauthorized_client')) {
-    return 'Невалиден Google Client ID или Client Secret в Supabase Dashboard → Authentication → Providers → Google.';
+  return 'Входът с Google не успя. Опитай отново след малко — прогресът ти е запазен на това устройство.';
+}
+
+const SIGN_IN_UNAVAILABLE =
+  'Входът с Google временно не работи. Можеш да учиш и без профил — прогресът ти се пази на това устройство.';
+
+/** Проверява сървъра, преди да напуснем сайта — иначе ученикът попада на празна страница на браузъра. */
+async function isGoogleSignInAvailable(): Promise<boolean> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: SUPABASE_ANON_KEY },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!res.ok) return false;
+    const settings = (await res.json()) as { external?: { google?: boolean } };
+    return settings.external?.google === true;
+  } catch {
+    return false;
   }
-  return `Грешка при вход с Google: ${rawMessage}`;
+}
+
+export interface AccountDeletionResult {
+  ok: boolean;
+  /** none = нямало е облачен профил; data = само данните; account = и записът за вход */
+  cloud: 'none' | 'data' | 'account';
+  error?: string;
+}
+
+/** Казва точно какво е изтрито — без обещания за неща, които не са станали. */
+export function describeAccountDeletion(res: AccountDeletionResult): string {
+  if (!res.ok) {
+    return `Нищо не беше изтрито: ${res.error ?? 'няма връзка с облака'} Опитай отново по-късно.`;
+  }
+  if (res.cloud === 'account') return 'Акаунтът ти и данните ти в облака и на това устройство бяха изтрити (чл. 17 от GDPR).';
+  if (res.cloud === 'data') {
+    return 'Прогресът ти в облака и данните на това устройство бяха изтрити. Записът за вход (име и имейл) още не е — пиши ни, за да го премахнем.';
+  }
+  return 'Данните ти на това устройство бяха изтрити.';
 }
 
 export const authService = {
@@ -534,8 +587,12 @@ export const authService = {
     if (!isSupabaseConfigured()) {
       return {
         ok: false,
-        error: 'Supabase не е конфигуриран (липсват VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY).'
+        error: SIGN_IN_UNAVAILABLE
       };
+    }
+
+    if (!(await isGoogleSignInAvailable())) {
+      return { ok: false, error: SIGN_IN_UNAVAILABLE };
     }
 
     try {
@@ -549,8 +606,8 @@ export const authService = {
         provider: 'google',
         options: {
           redirectTo,
+          // Без access_type=offline: не ни трябва дълготраен ключ към Google профила
           queryParams: {
-            access_type: 'offline',
             prompt: 'select_account'
           }
         }
@@ -577,10 +634,20 @@ export const authService = {
   },
 
   /**
-   * Изход от Google профила (локалното копие на прогреса и грешките на устройството се запазва,
-   * но всички OAuth сесийни/PKCE токени и кеширан профил се изчистват).
+   * Изход от Google профила. По подразбиране учебните данни остават на устройството;
+   * с `hideData` (общ компютър) се прибират и се връщат при следващ вход със същия профил.
    */
-  async signOut(): Promise<{ ok: boolean; error?: string }> {
+  async signOut(options?: { hideData?: boolean }): Promise<{ ok: boolean; error?: string }> {
+    const leavingId = getCachedGoogleProfile()?.id;
+    if (options?.hideData && leavingId) {
+      try {
+        if (autoSyncTimer) clearTimeout(autoSyncTimer);
+        autoSyncTimer = null;
+        hideLocalData(leavingId, localStorage);
+      } catch {
+        return { ok: false, error: 'Данните не можаха да се скрият от това устройство, затова не излязохме от профила.' };
+      }
+    }
     setCachedGoogleProfile(null);
     try {
       localStorage.removeItem(LAST_SYNC_AT_KEY);
@@ -646,7 +713,7 @@ export const authService = {
       const session = await getExistingSupabaseSession();
       const profile = mapSupabaseUserToProfile(session?.user);
 
-      if (!session || !profile) {
+      if (!session || !profile || profile.isAnonymous) {
         currentSyncStatus = 'idle';
         notifyListeners(null);
         return {
@@ -663,6 +730,27 @@ export const authService = {
       }
 
       setCachedGoogleProfile(profile);
+
+      // Данните в браузъра може да са на друг ученик — тогава първо ги сменяме, без да качваме нищо
+      let switched = false;
+      try {
+        switched = claimLocalData(profile.id, localStorage);
+      } catch {
+        throw new Error('На това устройство има данни на друг ученик и няма място да ги отделим. Нищо не е качено.');
+      }
+      if (switched) {
+        window.location.reload();
+        return {
+          success: true,
+          profileSynced: false,
+          masteredLessonsCount: 0,
+          masteredAuthorsCount: 0,
+          errorBankCount: 0,
+          examDownloadedCount: 0,
+          examUploadedCount: 0,
+          syncedAt: nowIso
+        };
+      }
 
       let mergedProgress = localProgress;
       let mergedErrors = localErrors;
@@ -975,58 +1063,56 @@ export const authService = {
 
   /**
    * Чл. 17 от GDPR (Регламент (ЕС) 2016/679) — Право на изтриване („Право да бъдеш забравен“).
-   * Окончателно изтрива облачния профил в public.user_profiles, облачните опити в public.exam_attempts,
-   * отписва имейла от бюлетина (ако има такъв), изчиства всички локални данни и прекратява Google OAuth сесията.
+   * Първо изтрива акаунта в облака (delete_own_account); ако това не стане, не пипа нищо локално и
+   * връща грешка, за да може ученикът да опита пак. После отписва имейла от бюлетина (ако има такъв), изчиства всички локални данни и прекратява Google OAuth сесията.
    */
-  async deleteCloudAccountDataAndSignOut(): Promise<{
-    ok: boolean;
-    cloudDeleted: boolean;
-    error?: string;
-  }> {
-    let cloudDeleted = false;
-    let cloudError: string | undefined;
-
-    const cachedEmail = getCachedGoogleProfile()?.email ?? null;
-    try {
-      const subInfo = mailingService.isSubscribed();
-      if (subInfo.subscribed && subInfo.subscription?.email) {
-        await mailingService.unsubscribe(subInfo.subscription.email);
-      }
-      if (cachedEmail && cachedEmail !== subInfo.subscription?.email) {
-        await mailingService.unsubscribe(cachedEmail);
-      }
-    } catch {
-      // ignore newsletter cleanup errors
-    }
+  async deleteCloudAccountDataAndSignOut(): Promise<AccountDeletionResult> {
+    let cloud: AccountDeletionResult['cloud'] = 'none';
+    const cached = getCachedGoogleProfile();
+    let userId: string | null = cached?.id ?? null;
+    let email: string | null = cached?.email ?? null;
 
     if (isSupabaseConfigured()) {
       try {
         const { supabase, getExistingSupabaseSession } = await import('./supabaseClient');
         const session = await getExistingSupabaseSession();
-        if (session?.user?.id) {
-          const userId = session.user.id;
-          if (session.user.email && session.user.email !== cachedEmail) {
-            await mailingService.unsubscribe(session.user.email);
-          }
-          const { error: profileDelErr } = await supabase
-            .from('user_profiles')
-            .delete()
-            .eq('user_id', userId);
-          const { error: examDelErr } = await supabase
-            .from('exam_attempts')
-            .delete()
-            .eq('user_id', userId);
-
-          if (!profileDelErr && !examDelErr) {
-            cloudDeleted = true;
-          } else {
-            cloudError = profileDelErr?.message || examDelErr?.message;
-          }
+        if (!session && cached) {
+          return { ok: false, cloud, error: 'сесията ти е изтекла или няма връзка с облака. Влез отново с Google.' };
         }
-        await supabase.auth.signOut();
+        if (session) {
+          userId = session.user.id;
+          email = session.user.email ?? email;
+          const { error: accountErr } = await supabase.rpc('delete_own_account');
+          if (!accountErr) {
+            cloud = 'account';
+          } else {
+            const results = await Promise.all([
+              supabase.from('user_profiles').delete().eq('user_id', userId),
+              supabase.from('exam_attempts').delete().eq('user_id', userId)
+            ]);
+            // Липсваща таблица = там няма какво да се трие
+            const failed = results.find((r) => r.error && r.error.code !== '42P01' && r.error.code !== 'PGRST205');
+            if (!failed) {
+              cloud = 'data';
+            } else if (!session.user.is_anonymous) {
+              console.info('Account deletion failed:', failed.error?.message);
+              return { ok: false, cloud, error: 'облакът не отговори.' };
+            }
+          }
+          await supabase.auth.signOut({ scope: 'local' });
+        }
       } catch (err: unknown) {
-        cloudError = err instanceof Error ? err.message : String(err);
+        console.info('Account deletion failed:', err);
+        if (cached) return { ok: false, cloud, error: 'облакът не отговори.' };
       }
+    }
+
+    try {
+      const subInfo = mailingService.isSubscribed();
+      const emails = new Set([subInfo.subscribed ? subInfo.subscription?.email : null, email]);
+      for (const e of emails) if (e) await mailingService.unsubscribe(e);
+    } catch {
+      // ignore newsletter cleanup errors
     }
 
     // Изчистваме аналитичните бисквитки (_ga, _clck и др.)
@@ -1038,7 +1124,7 @@ export const authService = {
       try {
         for (let i = storage.length - 1; i >= 0; i--) {
           const k = storage.key(i);
-          if (k && (k.startsWith('studybg_') || k.startsWith('sb-'))) {
+          if (k && (k.startsWith('studybg_') || k.startsWith('sb-')) && !isOtherStudentsStash(k, userId)) {
             storage.removeItem(k);
           }
         }
@@ -1062,8 +1148,7 @@ export const authService = {
 
     return {
       ok: true,
-      cloudDeleted,
-      error: cloudError
+      cloud
     };
   }
 };

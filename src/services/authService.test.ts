@@ -181,10 +181,11 @@ describe('authService — Google OAuth, Real-Time Sync, Streaks, XP & Achievemen
     expect(q1?.resolved).toBe(true);
   });
 
-  it('formatGoogleAuthError returns clear Bulgarian guidance when Google provider is disabled in Supabase', () => {
+  it('formatGoogleAuthError показва разбираемо съобщение и не повтаря текст от адреса', () => {
     const msg = formatGoogleAuthError('Unsupported provider: provider is not enabled');
-    expect(msg).toContain('Supabase Dashboard');
-    expect(msg).toContain('Google');
+    expect(msg).toContain('временно не работи');
+    expect(msg).not.toContain('Supabase');
+    expect(formatGoogleAuthError('Обади се на 0900 12345')).not.toContain('0900');
   });
 
   it('mergeExamHistoryRecords deduplicates exam attempts by id and sorts newest first', () => {

@@ -29,6 +29,7 @@ import {
   getLastCloudSyncTimestamp,
   getCloudSyncLiveStatus,
   consumeOAuthUrlError,
+  describeAccountDeletion,
   AUTH_SYNC_EVENT,
   type GoogleUserProfile,
   type CloudProfileSyncResult,
@@ -96,6 +97,9 @@ function renderBadgeIcon(iconName: StudyAchievementBadge['iconName'], unlocked: 
   }
 }
 
+/** Съобщението е най-горе, а бутоните за изход и изтриване — най-долу в прозореца */
+const scrollIntoViewOnShow = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'center' });
+
 export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
   onClose,
   onNavigateTab,
@@ -109,6 +113,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
     getCloudSyncLiveStatus()
   );
   const [isSigningOut, setIsSigningOut] = useState<boolean>(false);
+  const [confirmSignOut, setConfirmSignOut] = useState<boolean>(false);
   const [avatarFailed, setAvatarFailed] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(() => consumeOAuthUrlError());
   const [syncResult, setSyncResult] = useState<CloudProfileSyncResult | null>(null);
@@ -209,18 +214,21 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
     }
   };
 
-  const handleSignOut = async () => {
+  const handleSignOut = async (hideData: boolean) => {
     setErrorMessage(null);
     setGdprFeedbackMessage(null);
     setIsSigningOut(true);
-    const res = await authService.signOut();
+    const res = await authService.signOut({ hideData });
     setIsSigningOut(false);
+    setConfirmSignOut(false);
     setSyncResult(null);
     if (!res.ok && res.error) {
       setErrorMessage(res.error);
     } else {
       setProfile(null);
     }
+    // Отворените страници още държат данните в паметта си
+    if (hideData && !getCachedGoogleProfile()) window.location.reload();
   };
 
   const handleExportAccountData = () => {
@@ -242,13 +250,13 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
     setIsDeletingAccount(false);
     setConfirmDeleteAccount(false);
     setSyncResult(null);
+    if (!res.ok) {
+      setErrorMessage(describeAccountDeletion(res));
+      return;
+    }
     setProfile(null);
     refreshLocalStats();
-    if (res.ok) {
-      setGdprFeedbackMessage(
-        'Облачният акаунт и всички локални данни бяха окончателно изтрити съгласно чл. 17 от GDPR („Право да бъдеш забравен“).'
-      );
-    }
+    setGdprFeedbackMessage(describeAccountDeletion(res));
   };
 
   const formattedLastSync = lastSyncIso
@@ -322,6 +330,8 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
         <div className="p-5 sm:p-6 space-y-5 max-h-[82vh] overflow-y-auto">
           {errorMessage && (
             <div
+              key={errorMessage}
+              ref={scrollIntoViewOnShow}
               role="alert"
               className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex items-start gap-2.5"
             >
@@ -857,10 +867,42 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
               )}
             </div>
 
-            {isGoogleSignedIn && (
+            {isGoogleSignedIn && confirmSignOut && (
+              <div role="group" aria-label="Изход от профила" className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <p className="text-xs font-semibold text-slate-800">Твое ли е това устройство?</p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={isSigningOut}
+                    onClick={() => void handleSignOut(false)}
+                    className="px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    Да — остави прогреса тук
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSigningOut}
+                    onClick={() => void handleSignOut(true)}
+                    className="px-3 py-2 rounded-lg bg-brand-sapphire hover:bg-brand-sapphire-dark text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    Не, общо е — скрий данните ми
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmSignOut(false)}
+                    className="px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-100 text-xs font-semibold cursor-pointer"
+                  >
+                    Отказ
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-600">Скритите данни се връщат, когато влезеш отново оттук със същия профил.</p>
+              </div>
+            )}
+
+            {isGoogleSignedIn && !confirmSignOut && (
               <button
                 type="button"
-                onClick={handleSignOut}
+                onClick={() => setConfirmSignOut(true)}
                 disabled={isSigningOut}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors cursor-pointer"
               >

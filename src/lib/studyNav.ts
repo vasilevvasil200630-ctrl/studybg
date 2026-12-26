@@ -22,6 +22,8 @@ import {
   Library,
   GraduationCap,
   Route,
+  Home,
+  Target,
   type LucideIcon,
 } from 'lucide-react';
 import type { AppNavTab } from '../components/Navbar';
@@ -58,21 +60,25 @@ export const STUDY_NAV_GROUPS: StudyNavGroup[] = [
     ],
   },
   {
-    title: 'Моето обучение',
-    items: [{ tab: 'program', label: 'Моята програма', icon: Route }],
+    title: 'Уроци',
+    items: [
+      { tab: 'catalog', label: 'Всички уроци', icon: Library },
+      { tab: 'program', label: 'Моята програма', icon: Route },
+      { tab: 'specialties', label: 'Училища и специалности', icon: GraduationCap },
+    ],
   },
   {
-    title: 'Изпити',
+    title: 'Тестове и изпити',
     items: [
       { tab: 'simulator', label: 'Изпитен симулатор', icon: Clock },
-      { tab: 'planner', label: 'Моят план', icon: Calendar },
+      { tab: 'practice', label: 'Бърза тренировка', icon: Target },
+      { tab: 'blitz', label: 'Блиц за 60 секунди', icon: Zap },
       { tab: 'errorbank', label: 'Банка с грешки', icon: AlertCircle },
-      { tab: 'calculator', label: 'Оценка и бал', icon: Calculator },
       { tab: 'generator', label: 'Контролни за печат', icon: Printer },
     ],
   },
   {
-    title: 'Лаборатории',
+    title: 'Упражнения по предмети',
     items: [
       { tab: 'grammar', label: 'Граматика и правопис', icon: PenTool },
       { tab: 'moduletwo', label: 'Тропи и резюме', icon: Feather },
@@ -83,23 +89,23 @@ export const STUDY_NAV_GROUPS: StudyNavGroup[] = [
       { tab: 'english', label: 'Английски език', icon: Globe },
       { tab: 'civics', label: 'Гражданско образование', icon: Landmark },
       { tab: 'cases', label: 'Исторически казуси', icon: Scale },
-      { tab: 'blitz', label: 'Блиц за 60 секунди', icon: Zap },
     ],
   },
   {
-    title: 'Справочници',
+    title: 'План и оценки',
     items: [
-      { tab: 'catalog', label: 'Учебна програма', icon: Library },
-      { tab: 'specialties', label: 'Училища и специалности', icon: GraduationCap },
+      { tab: 'planner', label: 'Моят план', icon: Calendar },
+      { tab: 'calculator', label: 'Оценка и бал', icon: Calculator },
     ],
   },
 ];
 
-/** Четирите най-чести места — долната лента на телефона */
+/** Най-честите места — долната лента на телефона */
 export const MOBILE_PRIMARY_TABS: StudyNavItem[] = [
+  { tab: 'home', label: 'Начало', icon: Home },
   { tab: 'summary', label: 'Урок', icon: BookOpen },
   { tab: 'quiz', label: 'Тест', icon: ListChecks },
-  { tab: 'simulator', label: 'Симулатор', icon: Clock },
+  { tab: 'simulator', label: 'Изпит', icon: Clock },
   { tab: 'program', label: 'Програма', icon: Route },
 ];
 
@@ -132,6 +138,8 @@ export function getStudyPageMeta(tab: AppNavTab, totalLessons: number): PageMeta
       return { title: 'Английски език', description: 'ДЗИ (B1.1 и B2) и профилирана подготовка: Use of English и Writing.' };
     case 'civics':
       return { title: 'Гражданско образование', description: 'Конституцията, разделението на властите, Кодекс на труда и Европейският съюз.' };
+    case 'practice':
+      return { title: 'Бърза тренировка', description: 'Въпроси един по един, фокус таймер и флашкарти от всички предмети.' };
     case 'blitz':
       return { title: 'Блиц за 60 секунди', description: 'Бързи въпроси срещу часовника — сам или отбор срещу отбор в час.' };
     case 'cases':
@@ -141,7 +149,7 @@ export function getStudyPageMeta(tab: AppNavTab, totalLessons: number): PageMeta
     case 'errorbank':
       return { title: 'Банка с грешки', description: 'Въпросите, на които си сгрешил, събрани за повторение.' };
     case 'catalog':
-      return { title: 'Учебна програма', description: `Всички ${totalLessons} урока по програмите на МОН за гимназиален етап и ДЗИ.` };
+      return { title: 'Всички уроци', description: `Всички ${totalLessons} урока по програмите на МОН за гимназиален етап и ДЗИ.` };
     case 'simulator':
       return { title: 'Изпитен симулатор', description: 'Изпит по текущия урок или пълен 100-точков вариант на МОН за ДЗИ и ДИППК — с таймер, ключ и точки.' };
     case 'generator':

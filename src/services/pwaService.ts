@@ -1,18 +1,9 @@
-// Събитието beforeinstallprompt още не е в стандартните DOM типове
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-}
-
 type ConnectionListener = (isOnline: boolean) => void;
 type UpdateListener = () => void;
-type InstallableListener = (canInstall: boolean) => void;
 
 class PwaManager {
-  private deferredPrompt: BeforeInstallPromptEvent | null = null;
   private connectionListeners: ConnectionListener[] = [];
   private updateListeners: UpdateListener[] = [];
-  private installableListeners: InstallableListener[] = [];
   private isOnlineState: boolean = typeof navigator !== 'undefined' ? navigator.onLine : true;
   private hasUpdateWaiting: boolean = false;
   private registration: ServiceWorkerRegistration | null = null;
@@ -21,18 +12,6 @@ class PwaManager {
     if (typeof window !== 'undefined') {
       window.addEventListener('online', () => this.handleConnectionChange(true));
       window.addEventListener('offline', () => this.handleConnectionChange(false));
-
-      window.addEventListener('beforeinstallprompt', (e: Event) => {
-        // Prevent default browser mini-infobar
-        e.preventDefault();
-        this.deferredPrompt = e as BeforeInstallPromptEvent;
-        this.notifyInstallable(true);
-      });
-
-      window.addEventListener('appinstalled', () => {
-        this.deferredPrompt = null;
-        this.notifyInstallable(false);
-      });
     }
   }
 
@@ -95,28 +74,8 @@ class PwaManager {
     return this.isOnlineState;
   }
 
-  public canInstall(): boolean {
-    return Boolean(this.deferredPrompt);
-  }
-
   public hasUpdate(): boolean {
     return this.hasUpdateWaiting;
-  }
-
-  public async promptInstall(): Promise<boolean> {
-    if (!this.deferredPrompt) {
-      return false;
-    }
-
-    try {
-      this.deferredPrompt.prompt();
-      const choiceResult = await this.deferredPrompt.userChoice;
-      this.deferredPrompt = null;
-      this.notifyInstallable(false);
-      return choiceResult.outcome === 'accepted';
-    } catch {
-      return false;
-    }
   }
 
   public applyUpdate(): void {
@@ -143,14 +102,6 @@ class PwaManager {
     };
   }
 
-  public onInstallableChange(listener: InstallableListener): () => void {
-    this.installableListeners.push(listener);
-    listener(this.canInstall());
-    return () => {
-      this.installableListeners = this.installableListeners.filter((l) => l !== listener);
-    };
-  }
-
   private handleConnectionChange(online: boolean) {
     this.isOnlineState = online;
     this.connectionListeners.forEach((l) => l(online));
@@ -158,10 +109,6 @@ class PwaManager {
 
   private notifyUpdate() {
     this.updateListeners.forEach((l) => l());
-  }
-
-  private notifyInstallable(canInstall: boolean) {
-    this.installableListeners.forEach((l) => l(canInstall));
   }
 }
 

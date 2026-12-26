@@ -1,35 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { WifiOff, Download, RefreshCw, X, Smartphone } from 'lucide-react';
+import { WifiOff, RefreshCw } from 'lucide-react';
 import { pwaService } from '../services/pwaService';
 
 export const OfflineStatusBanner: React.FC = () => {
   const [isOnline, setIsOnline] = useState<boolean>(pwaService.isOnline());
-  const [canInstall, setCanInstall] = useState<boolean>(pwaService.canInstall());
   const [hasUpdate, setHasUpdate] = useState<boolean>(pwaService.hasUpdate());
-  const [isDismissed, setIsDismissed] = useState<boolean>(false);
 
   useEffect(() => {
     const unsubConnection = pwaService.onConnectionChange((online) => setIsOnline(online));
-    const unsubInstall = pwaService.onInstallableChange((installable) => setCanInstall(installable));
     const unsubUpdate = pwaService.onUpdateAvailable(() => setHasUpdate(true));
 
     return () => {
       unsubConnection();
-      unsubInstall();
       unsubUpdate();
     };
   }, []);
-
-  const handleInstallClick = async () => {
-    await pwaService.promptInstall();
-  };
 
   const handleUpdateClick = () => {
     pwaService.applyUpdate();
   };
 
-  // If online, no update, and cannot install (or dismissed), render nothing
-  if (isOnline && !hasUpdate && (!canInstall || isDismissed)) {
+  // Само истински известия: прекъсната връзка или нова версия
+  if (isOnline && !hasUpdate) {
     return null;
   }
 
@@ -66,39 +58,6 @@ export const OfflineStatusBanner: React.FC = () => {
             </button>
           </div>
         )}
-
-        {/* PWA Install prompt */}
-        {isOnline && !hasUpdate && canInstall && !isDismissed && (
-          <div className="flex items-center gap-2 text-slate-700">
-            <Smartphone className="w-4 h-4 text-brand-sapphire flex-shrink-0" aria-hidden="true" />
-            <span>
-              Добави StudyBG на устройството си — уроците се отварят и без интернет.
-            </span>
-          </div>
-        )}
-
-        {/* Action Controls */}
-        <div className="flex items-center gap-2 ml-auto">
-          {canInstall && !isDismissed && (
-            <button
-              onClick={handleInstallClick}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-sapphire hover:bg-brand-sapphire-dark text-white font-semibold text-xs transition-colors"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Инсталирай</span>
-            </button>
-          )}
-
-          {canInstall && !isDismissed && (
-            <button
-              onClick={() => setIsDismissed(true)}
-              className="p-3 -my-1.5 rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-              aria-label="Скрий известието"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
       </div>
     </aside>
   );

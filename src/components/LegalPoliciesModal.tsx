@@ -925,7 +925,7 @@ export const LegalPoliciesModal: React.FC<LegalPoliciesModalProps> = ({
                     Семантичен HTML5 маркъп, нативни модални прозорци (<code className="text-xs">&lt;dialog&gt;</code>) и WAI-ARIA атрибути (<code className="text-xs">aria-label</code>, <code className="text-xs">aria-labelledby</code>, <code className="text-xs">role="tablist"</code>) за съвместимост с екранни четци (NVDA, JAWS, VoiceOver, TalkBack);
                   </li>
                   <li>Мащабиране на текста до 200% без хоризонтално превъртане и без загуба на функционалност на 375 px мобилен екран;</li>
-                  <li>Пълна работоспособност при ниска скорост на интернет или в офлайн режим чрез Progressive Web App (PWA) технология.</li>
+                  <li>Вече отворените страници се запазват в браузъра и се зареждат и при бавна или прекъсната връзка.</li>
                 </ul>
               </section>
 

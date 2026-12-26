@@ -89,6 +89,16 @@ describe('PWA манифест и SEO мета синхронизация', () =
     expect(existsSync(resolve(rootDir, 'public/apple-touch-icon.png'))).toBe(true);
   });
 
+  it('сайтът не се представя за приложение: няма покана за инсталиране', () => {
+    const manifest = JSON.parse(readFileSync(resolve(rootDir, 'public/manifest.webmanifest'), 'utf8')) as { display: string; shortcuts?: unknown };
+    expect(manifest.display).toBe('browser');
+    expect(manifest.shortcuts).toBeUndefined();
+    expect(readFileSync(resolve(rootDir, 'index.html'), 'utf8')).not.toContain('web-app-capable');
+    for (const file of ['src/components/OfflineStatusBanner.tsx', 'src/services/pwaService.ts']) {
+      expect(readFileSync(resolve(rootDir, file), 'utf8')).not.toMatch(/Инсталирай|beforeinstallprompt|canInstall/);
+    }
+  });
+
   it('index.html използва актуалните числа (1547 / 9354) и PNG apple-touch-icon', () => {
     const html = readFileSync(resolve(rootDir, 'index.html'), 'utf8');
     expect(html).toContain('href="/apple-touch-icon.png"');

@@ -6,6 +6,8 @@ import { Footer } from './components/Footer';
 import { AppSidebar } from './components/AppSidebar';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { LESSON_TABS, getStudyPageMeta, getStudyNavLabel } from './lib/studyNav';
+import type { SiteTarget } from './lib/siteSections';
+import { rememberLastLesson } from './lib/lastLesson';
 import { CultureSidebar } from './components/CultureSidebar';
 import { NewsletterSection } from './components/NewsletterSection';
 import { OfflineStatusBanner } from './components/OfflineStatusBanner';
@@ -43,6 +45,7 @@ const MathStemLab = lazy(() => import('./components/MathStemLab').then(m => ({ d
 const HistoryGeoAtlasLab = lazy(() => import('./components/HistoryGeoAtlasLab').then(m => ({ default: m.HistoryGeoAtlasLab })));
 const EnglishDziLab = lazy(() => import('./components/EnglishDziLab').then(m => ({ default: m.EnglishDziLab })));
 const CivicsEuLab = lazy(() => import('./components/CivicsEuLab').then(m => ({ default: m.CivicsEuLab })));
+const PracticeView = lazy(() => import('./components/PracticeView').then(m => ({ default: m.PracticeView })));
 const SpeedBlitzLab = lazy(() => import('./components/SpeedBlitzLab').then(m => ({ default: m.SpeedBlitzLab })));
 const ScienceDziLab = lazy(() => import('./components/ScienceDziLab').then(m => ({ default: m.ScienceDziLab })));
 const OralExamSimulatorLab = lazy(() => import('./components/OralExamSimulatorLab').then(m => ({ default: m.OralExamSimulatorLab })));
@@ -69,12 +72,12 @@ import './App.css';
 const STUDY_TABS: AppNavTab[] = [
   'home', 'specialties', 'planner', 'program', 'scan', 'audit', 'summary', 'cases', 'flashcards', 'quiz',
   'simulator', 'errorbank', 'generator', 'catalog', 'calculator',
-  'grammar', 'moduletwo', 'literature', 'mathlab', 'sciencelab', 'oralexam', 'atlas', 'english', 'civics', 'blitz'
+  'grammar', 'moduletwo', 'literature', 'mathlab', 'sciencelab', 'oralexam', 'atlas', 'english', 'civics', 'practice', 'blitz'
 ];
 
 // Изгледи, които показват или търсят във всички уроци
 const FULL_CURRICULUM_TABS: ReadonlySet<AppNavTab> = new Set<AppNavTab>([
-  'catalog', 'quiz', 'simulator', 'generator', 'blitz', 'specialties', 'errorbank', 'oralexam', 'planner', 'program', 'scan'
+  'catalog', 'quiz', 'simulator', 'generator', 'practice', 'blitz', 'specialties', 'errorbank', 'oralexam', 'planner', 'program', 'scan'
 ]);
 
 function prefetchStudyTabChunk(tab: AppNavTab): void {
@@ -93,6 +96,7 @@ function prefetchStudyTabChunk(tab: AppNavTab): void {
     case 'english': void import('./components/EnglishDziLab'); break;
     case 'civics': void import('./components/CivicsEuLab'); break;
     case 'atlas': void import('./components/HistoryGeoAtlasLab'); break;
+    case 'practice': void import('./components/PracticeView'); break;
     case 'blitz': void import('./components/SpeedBlitzLab'); break;
     case 'generator': void import('./components/ExamTestPaperGenerator'); break;
     case 'calculator': void import('./components/MonGradeCalculatorView'); break;
@@ -267,6 +271,7 @@ export function App() {
       english: 'Английски език (CEFR B1.1, B2 & C1 + Технически ESP за Трета СПК) | StudyBG',
       civics: 'Конституция на РБ, ЕС & Кодекс на труда / ЗБУТ (ДИППК) | StudyBG',
       atlas: 'Интерактивен Атлас: История (681–1947), NUTS 2 & Енергетика/ИКТ | StudyBG',
+      practice: 'Бърза тренировка: въпроси и флашкарти от всички предмети | StudyBG',
       blitz: 'Speed Blitz 6.00 (45 въпроса & Отборен Дуел за 2 играчи) | StudyBG',
       simulator: '100-точков Изпитен Симулатор за ДЗИ и Трета СПК (ДИППК) | StudyBG',
       generator: 'Генератор на Тестове (Група А/Б) & Държавни изпитни билети за ДИППК | StudyBG',
@@ -424,8 +429,16 @@ export function App() {
     el?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const handleOpenSiteTarget = (to: SiteTarget) => {
+    if (to.kind === 'tab') handleNavigateStudyTab(to.tab);
+    else if (to.kind === 'culture') handleNavigateCultureTab(to.subTab);
+    else if (to.action === 'scan') setIsScanModalOpen(true);
+    else setIsFormulaModalOpen(true);
+  };
+
   const handleLessonSelected = (lesson: LessonData, preferredTab: AppNavTab = 'summary') => {
     cancelPendingLesson();
+    rememberLastLesson(lesson);
     prefetchStudyTabChunk(preferredTab);
     startTabTransition(() => {
       setPortalMode('study');
@@ -541,6 +554,7 @@ export function App() {
       setIsOpeningLesson(false);
       setPracticeQuestions(null);
       setCurrentLesson(lesson);
+      rememberLastLesson(lesson);
       setActiveTab(pendingTabRef.current);
       pendingTabRef.current = 'summary';
     } else if (curriculumHydratedRef.current) {
@@ -603,7 +617,7 @@ export function App() {
 
   return (
     <div className="min-h-screen text-slate-900 font-sans">
-      {/* Offline Status & PWA Install Banner */}
+      {/* Известие при прекъсната връзка или нова версия */}
       <OfflineStatusBanner />
 
       {routeNotice && (
@@ -726,9 +740,7 @@ export function App() {
             lessons={lessons}
             onSelectLesson={handleLessonSelected}
             onNavigateTab={handleNavigateStudyTab}
-            onOpenScan={() => setIsScanModalOpen(true)}
-            onOpenFormulaModal={() => setIsFormulaModalOpen(true)}
-            onOpenAuthModal={() => setIsAuthModalOpen(true)}
+            onOpenTarget={handleOpenSiteTarget}
             onNavigateCultureTab={handleNavigateCultureTab}
             onRequestFullCurriculum={requestFullCurriculum}
             onOpenLessonId={openLessonById}
@@ -938,6 +950,10 @@ export function App() {
                       <CivicsEuLab />
                     )}
 
+                    {activeTab === 'practice' && (
+                      <PracticeView lessons={lessons} onNavigateTab={handleNavigateStudyTab} onSelectLesson={handleLessonSelected} />
+                    )}
+
                     {activeTab === 'blitz' && (
                       <SpeedBlitzLab />
                     )}
@@ -1082,9 +1098,6 @@ export function App() {
           onNavigateTab={handleNavigateStudyTab}
           onSelectCultureTab={handleNavigateCultureTab}
           onSelectPortalMode={handleSelectPortalMode}
-          onOpenScan={() => setIsScanModalOpen(true)}
-          onOpenFormulaModal={() => setIsFormulaModalOpen(true)}
-          onScrollToCatalog={scrollToCatalog}
           onOpenPolicyModal={handleOpenPolicy}
           onOpenCookieSettings={() => setForceOpenCookieSettings(true)}
         />

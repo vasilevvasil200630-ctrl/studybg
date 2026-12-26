@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { X, FileText, Compass, ArrowUpRight, RefreshCw } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, FileText, Compass, ArrowUpRight, RefreshCw, ChevronDown, Home } from 'lucide-react';
 import type { LessonData } from '../types';
 import type { AppNavTab } from './Navbar';
 import { BrandLogo } from './BrandLogo';
@@ -24,7 +24,8 @@ const ITEM_IDLE = 'text-slate-700 hover:bg-slate-100 hover:text-slate-900';
 
 /**
  * Страничното меню на Учебната академия — същата подредба като в Матура Плюс:
- * бяла колона, групи с малки заглавия, активният раздел е плътно син.
+ * бяла колона, активният раздел е плътно син. Отворени са само избраният урок и групата,
+ * в която е ученикът; останалите групи се разгъват с натискане.
  * Първата група започва с картата на избрания урок, защото инструментите под нея работят точно върху него.
  */
 export const AppSidebar: React.FC<AppSidebarProps> = ({
@@ -48,7 +49,13 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileOpen, onCloseMobile]);
 
+  const activeGroup = STUDY_NAV_GROUPS.find((g) => g.items.some((i) => i.tab === activeTab))?.title;
+  // Ученикът може да разгъне и друга група; при смяна на раздела неговата група се отваря сама
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const isOpen = (title: string, index: number) => toggled[title] ?? (index === 0 || title === activeGroup);
+
   const go = (tab: AppNavTab) => {
+    setToggled({});
     onSelectTab(tab);
     onCloseMobile();
   };
@@ -88,13 +95,28 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           </button>
         </div>
 
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        <nav className="flex-1 space-y-2 overflow-y-auto px-3 py-4">
+          <button type="button" onClick={() => go('home')} className={`${ITEM} ${ITEM_IDLE}`}>
+            <Home className="h-[18px] w-[18px] shrink-0 text-slate-500 group-hover:text-slate-800" aria-hidden="true" />
+            <span className="flex-1 text-left">Начална страница</span>
+          </button>
           {STUDY_NAV_GROUPS.map((group, gi) => (
-            <div key={group.title} className={gi > 0 ? 'border-t border-slate-100 pt-4' : ''}>
-              <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">{group.title}</p>
+            <div key={group.title} className="border-t border-slate-100 pt-2">
+              <button
+                type="button"
+                aria-expanded={isOpen(group.title, gi)}
+                onClick={() => setToggled((t) => ({ ...t, [group.title]: !isOpen(group.title, gi) }))}
+                className="flex min-h-10 w-full cursor-pointer items-center justify-between rounded-lg px-3 text-left text-sm font-bold text-slate-900 hover:bg-slate-50"
+              >
+                {group.title}
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 motion-reduce:transition-none ${isOpen(group.title, gi) ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
 
-              {gi === 0 && (
-                <div className="mb-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              {gi === 0 && isOpen(group.title, gi) && (
+                <div className="my-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
                   <p className="text-[11px] font-semibold text-slate-500">
                     {currentLesson.subject} · {currentLesson.grade}
                   </p>
@@ -113,7 +135,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 </div>
               )}
 
-              <ul className="space-y-0.5">
+              <ul className="space-y-0.5" hidden={!isOpen(group.title, gi)}>
                 {group.items.map(({ tab, label, icon: Icon }) => {
                   const active = activeTab === tab;
                   const count =
@@ -148,40 +170,37 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                     </li>
                   );
                 })}
-
-                {gi === STUDY_NAV_GROUPS.length - 1 && (
-                  <>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onOpenFormulaModal();
-                          onCloseMobile();
-                        }}
-                        className={`${ITEM} ${ITEM_IDLE}`}
-                      >
-                        <FileText className="h-[18px] w-[18px] shrink-0 text-slate-500 group-hover:text-slate-800" aria-hidden="true" />
-                        <span className="flex-1 truncate text-left">Формули на МОН</span>
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onOpenCulture();
-                          onCloseMobile();
-                        }}
-                        className={`${ITEM} ${ITEM_IDLE}`}
-                      >
-                        <Compass className="h-[18px] w-[18px] shrink-0 text-amber-600" aria-hidden="true" />
-                        <span className="flex-1 truncate text-left">Обща култура и мистерии</span>
-                      </button>
-                    </li>
-                  </>
-                )}
               </ul>
             </div>
           ))}
+          <ul className="space-y-0.5 border-t border-slate-100 pt-2">
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenFormulaModal();
+                  onCloseMobile();
+                }}
+                className={`${ITEM} ${ITEM_IDLE}`}
+              >
+                <FileText className="h-[18px] w-[18px] shrink-0 text-slate-500 group-hover:text-slate-800" aria-hidden="true" />
+                <span className="flex-1 truncate text-left">Формули на МОН</span>
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenCulture();
+                  onCloseMobile();
+                }}
+                className={`${ITEM} ${ITEM_IDLE}`}
+              >
+                <Compass className="h-[18px] w-[18px] shrink-0 text-amber-600" aria-hidden="true" />
+                <span className="flex-1 truncate text-left">Обща култура и мистерии</span>
+              </button>
+            </li>
+          </ul>
         </nav>
 
         <div className="shrink-0 border-t border-slate-200 p-3">

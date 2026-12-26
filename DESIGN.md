@@ -263,14 +263,14 @@ A two-brand palette on white: a clear mid sapphire leads, emerald confirms, and 
 **Character:** This is the same single neo-grotesk family as Матура Плюс. Hierarchy comes from weight (400 body, 600 labels and nav, 700 headings and buttons) and slightly tight tracking on large sizes. There is no second display face. The font is preloaded with `font-display: optional`, so it never swaps after first paint.
 
 ### Hierarchy
-- **Display** (700, 30px → 48px → 60px at sm/lg, line-height 1.12, tracking -0.025em): The single hero h1 on the home page, balanced and centered, at max 56rem. One phrase inside it is set in sapphire.
+- **Display** (700, 32px → 48px → 42px → 54px at base/sm/lg/xl, line-height 1.12, tracking -0.025em): The single hero h1 on the home page, balanced, left-aligned beside the picture from lg up. One phrase inside it is set in sapphire.
 - **Page Title** (700, 24px → 30px at sm, tight tracking, `text-balance`): The h1 of every study screen, followed by one sentence of slate-600 14px description at max 42rem. The title and sentence come from `studyNav`. On lesson screens the sentence is the subject · grade · exam line.
 - **Headline** (700, 24px → 30–36px at sm, tracking -0.025em): Section h2s on the home page and the 20–24px headings in the SmartScan, Mysteries, bridge and newsletter cards.
 - **Title** (700, 16–18px): Card and portal titles ("Влез в учебната академия", "Тренажор на живо") and trainer question text (600, 16px, snug).
 - **Body** (400, 14px, line-height 1.625; lead 16–18px slate-600 at max 42rem): Card descriptions and the hero subtitle, using `text-pretty`.
 - **Nav Item** (600, 14px): Sidebar items. The site header uses 13px/600.
 - **Label** (600, 12px; meta lines at 11px): Buttons, chips, badges, filter pills and meta rows, in sentence case.
-- **Nav Group** (700, 11px, uppercase, tracking 0.05em, slate-500): Sidebar group titles ("Избраният урок", "Изпити", "Лаборатории", "Справочници"). Uppercase tracked text is allowed only for navigation group titles and footer column headings. It never sits above a page or section heading.
+- **Nav Group** (700, 14px, slate-900): Sidebar and "Всички раздели" group titles ("Уроци", "Тестове и изпити", "Упражнения по предмети", "План и оценки"). Sentence case, never uppercase.
 - **Numeral** (700, 36px, tabular): The focus timer readout. Telemetry figures use 18px/700, also tabular.
 
 ### Named Rules
@@ -284,9 +284,9 @@ A two-brand palette on white: a clear mid sapphire leads, emerald confirms, and 
 
 ## Layout
 
-There are two shells. Home ("/") and the "Мистерии" portal use the site shell: the site header and centered columns. The hero uses a max width of 64rem, with headline, subtitle and search narrowing to 56, 42 and 48rem. All other home sections use 80rem with 16 / 24 / 32px gutters at base, sm and lg, and stack with a 64px rhythm.
+There are two shells. Home ("/") and the "Мистерии" portal use the site shell: the site header and centered columns. Home holds only two things: the hero and the six site groups. The hero is a sky field (Sapphire Line to Sapphire Mist) carrying the picture `public/owl-globe.svg`, an owl in an academic cap on a globe with Bulgaria marked. Below lg the picture is a 264–340px band above the headline; from lg up it stands on the right, cut by the bottom edge of the field. Beside it sit the headline, one sentence, the search and two buttons ("Продължи" comes first when the student has opened a lesson). Every other destination lives in `siteSections` and appears on home, in the mobile menu and in the "Всички раздели" dropdown under the same six names. Tools never go back onto home as widgets; they get their own screen.
 
-Study screens (any tab except "home") use the app shell, which mirrors Матура Плюс. A white sidebar sits on the left. From lg up it is sticky and 256px wide; below lg it is a 288px drawer opened from the top bar, over a 30% slate scrim, and it closes with Escape. The top bar is 64px high. The workspace has 16 / 24 / 40px side padding at base, sm and lg, 24–32px top padding, and centers its content at a max of 72rem. Below lg, a fixed 4-destination bottom bar ("Урок", "Тест", "Симулатор", "Програма") takes over, and the workspace reserves 112px of bottom padding for it.
+Study screens (any tab except "home") use the app shell, which mirrors Матура Плюс. A white sidebar sits on the left. From lg up it is sticky and 256px wide; below lg it is a 288px drawer opened from the top bar, over a 30% slate scrim, and it closes with Escape. The top bar is 64px high. The workspace has 16 / 24 / 40px side padding at base, sm and lg, 24–32px top padding, and centers its content at a max of 72rem. Below lg, a fixed 5-destination bottom bar ("Начало", "Урок", "Тест", "Изпит", "Програма") takes over, and the workspace reserves 112px of bottom padding for it.
 
 The page header is a row: the title block on the left and, on lesson screens below lg only, the lesson actions ("Смени урока", "Сканирай") on the right. On desktop the sidebar owns these actions. Tool content sits directly on the white page with no outer card.
 
@@ -333,13 +333,13 @@ Solid, quiet and decisive. Each screen has one solid primary action; every other
 
 ### Cards / Containers
 - **Corner Style:** 16px.
-- **Background:** Paper. Light panels use Sapphire Mist at 60%. Portals use Sapphire Mist or Mysteries Parchment at 40%. The hero demo panel fades from white to slate-50.
+- **Background:** Paper. Light panels use Sapphire Mist at 60%. Portals use Sapphire Mist or Mysteries Parchment at 40%.
 - **Shadow Strategy:** Resting card. Hover goes to Portal hover (see Elevation & Depth).
 - **Border:** 1px slate-200, or Sapphire Tint on light panels, or the portal's tint line.
 - **Internal Padding:** 20–24px, or 28–40px for feature cards. Internal dividers are slate-100 hairlines.
 
 ### Inputs / Fields
-- **Style:** White fill and slate-200 hairline. The hero search uses 12px corners, is 48px high, has a slate-400 leading search icon and a slate-500 placeholder, and embeds a primary button. Newsletter fields use slate-300 borders, 40px height and 12px corners.
+- **Style:** White fill and slate-200 hairline. The hero search uses 12px corners, is 48px high, has a slate-400 leading search icon and a slate-500 placeholder, and has no button inside; results open in an overlay under it. Newsletter fields use slate-300 borders, 40px height and 12px corners.
 - **Focus:** The border turns sapphire and a 2px sapphire ring appears at 15–20% opacity. The caret is sapphire.
 
 ### Brand Logo
@@ -348,7 +348,7 @@ Solid, quiet and decisive. Each screen has one solid primary action; every other
 ### App Sidebar (signature)
 A white column with a slate-200 right border.
 - **Logo row:** 64px high, with a slate-200 bottom rule. Below lg it also holds a 40px close button.
-- **Groups:** Separated by a slate-100 rule and 16px of space. Each opens with a Nav Group title. Groups and labels come from `studyNav`, which also feeds the top-bar breadcrumb and the page header, so names always match.
+- **Groups:** Separated by a slate-100 rule and 16px of space. Each opens with a Nav Group title that is a 40px disclosure button. Only "Избраният урок" and the group of the current screen start open. Groups and labels come from `studyNav`, which also feeds the top-bar breadcrumb and the page header, so names always match.
 - **Current lesson:** The first group, "Избраният урок", opens with a 12px-corner slate-50 card holding the subject · grade line (11px/600 slate-500), the lesson title (13px/700, two lines max) and a sapphire "Смени урока" text button. The tools listed under it act on that lesson.
 - **Items:** 8px corners, 8px 12px padding, 14px/600, an 18px icon and a 12px gap. Idle items are slate-700 with a slate-500 icon and turn slate-100 on hover. The active item is solid sapphire with white text and icon and the hairline-lift shadow, marked `aria-current="page"`.
 - **Footer:** A slate-200 rule above a 12px/600 link to Матура Плюс ("7. клас? МатураПлюс").
@@ -360,17 +360,16 @@ In the app shell, the top bar is 64px high, sticky, white at 85% with a 12px bac
 A slate-100 track with a slate-200 hairline, 8px corners and 2px padding. The selected segment is a white 6px-corner thumb with the hairline-lift shadow. "Академия" is set in sapphire when selected; "Мистерии" is set in Mysteries Ink when selected or hovered.
 
 ### Site Header
-On home and in the "Мистерии" portal, the same blurred header carries the logo, 13px/600 slate-600 nav items with 14px icons (hover sapphire on slate-50; active sapphire on Sapphire Mist), a labs dropdown (a 16px panel with the Overlay shadow), and the same right-side actions.
+On home and in the "Мистерии" portal, the same blurred header carries the logo, 13px/600 slate-600 nav items with 14px icons (hover sapphire on slate-50; active sapphire on Sapphire Mist), an "Всички раздели" dropdown (a 16px panel with the Overlay shadow, the six groups in three columns), and the same right-side actions.
 
 ### Mobile Bottom Nav
-Fixed, white at 95% with blur and a slate-200 top hairline, respecting the safe-area inset. It shows four equal 48px-high targets with an 18px icon over a 12px label. The active target is Sapphire Mist with sapphire text and a heavier icon stroke; idle targets are slate-500.
+Fixed, white at 95% with blur and a slate-200 top hairline, respecting the safe-area inset. It shows five equal 48px-high targets with an 18px icon over a 12px label. The active target is Sapphire Mist with sapphire text and a heavier icon stroke; idle targets are slate-500.
 
 ### Answer Options (signature)
 These are 12px-corner option buttons in a 2-up grid with "А) Б) В) Г)" prefixes in slate-500. At rest they are white and hover to Sapphire Mist. After answering, the correct option becomes Emerald Mist with an Emerald Line border and a check icon. A wrong pick becomes rose-50 with a rose-300 border and an X icon. Everything else greys to slate-500. An explanation card follows, in emerald for a correct answer or amber for a wrong one.
 
-### Status Badge (signature)
-This is the fully round Sapphire Mist badge above the hero headline, with a Sapphire Line border, a shield icon and real counts separated by bullets ("Програми на МОН 2026/2027 • N урока • 41 секретни досиета"). It is a data line, not a kicker.
-
+### Site Groups (signature)
+One 16px card holds the six groups of `siteSections`. Below lg it is an accordion: 72px rows with a 24px line icon, a 16px/700 title and a 14px hint, one group open at a time. From lg up the rows stand in a 340px left column and the links of the chosen group fill the right side, two per row. The open row is Sapphire Mist (Mysteries Parchment for "Обща култура"). It replaces the former hero badge, portal cards and lab tiles.
 ## Do's and Don'ts
 
 ### Do:

@@ -494,7 +494,7 @@ const CORE_CURRICULUM_LESSONS: LessonData[] = [
       {
         id: 3,
         question: 'Ако влак се движи със скорост 90 km/h в продължение на 20 минути, колко километра ще измине?',
-        options: ['1846 km', '45 km', '30 km', '18 km'],
+        options: ['1854 km', '45 km', '30 km', '18 km'],
         correctIndex: 2,
         explanation: '20 минути = 20/60 = 1/3 h. Пътят S = 90 * (1/3) = 30 km.'
       },
@@ -1124,7 +1124,7 @@ function ensureNotebookChecklist(rawLesson: LessonData): LessonData {
 }
 
 // 115 авторски и интегративни урока + 1432 урока по всички теми от каталога на МОН (src/data/monLessons)
-export const TOTAL_CURRICULUM_LESSONS_COUNT = 1846;
+export const TOTAL_CURRICULUM_LESSONS_COUNT = 1854;
 
 // Базовият пакет се подрежда само по клас и предмет; местата по програмата идват с пълния каталог
 export const CURRICULUM_LESSONS: LessonData[] = orderLessons(

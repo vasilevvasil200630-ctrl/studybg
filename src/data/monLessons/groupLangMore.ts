@@ -28,6 +28,7 @@ import { MON_LESSONS_ES_B21 } from './esB21';
 import { MON_LESSONS_RU_A1 } from './ruA1';
 import { MON_LESSONS_RU_A2_8 } from './ruA28';
 import { MON_LESSONS_RU_A2_11 } from './ruA211';
+import { MON_LESSONS_RU_B11_8 } from './ruB118';
 
 // Уроци: френски, испански, руски, италиански и профилирана подготовка по английски и немски. Всеки нов файл с уроци се добавя тук; темите са в monCurriculum/plannedPrograms.ts.
 export const MON_LESSONS_GROUP_LANG_MORE: LessonData[] = [
@@ -60,4 +61,5 @@ export const MON_LESSONS_GROUP_LANG_MORE: LessonData[] = [
   ...MON_LESSONS_RU_A1,
   ...MON_LESSONS_RU_A2_8,
   ...MON_LESSONS_RU_A2_11,
+  ...MON_LESSONS_RU_B11_8,
 ];

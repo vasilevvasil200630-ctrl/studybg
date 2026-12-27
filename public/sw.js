@@ -1,7 +1,8 @@
 // v4: нова версия, за да се изчистят v3 кешовете, в които може да има HTML под JS адреси
 const CACHE_NAME = 'studybg-pwa-v4';
 const ASSET_CACHE_NAME = 'studybg-assets-v4';
-const MAX_ASSET_ENTRIES = 150;
+// Всеки файл с уроци е отделен (над 100), а приложението не бива да изпада от кеша заради тях
+const MAX_ASSET_ENTRIES = 400;
 const CORE_STATIC_ASSETS = [
   '/',
   '/index.html',

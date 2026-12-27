@@ -47,17 +47,17 @@ const SubViewLoadingSkeleton = () => (
 import { EmailShareModal } from './EmailShareModal';
 import { ExamBridgeCard } from './ExamBridgeCard';
 import { findLessonForMystery } from '../services/curriculumBridge';
-import type { LessonData } from '../types';
+import type { LessonMeta } from '../types';
 import type { AppNavTab } from './Navbar';
 import type { CultureSubTab } from './CultureHero';
 
 interface CultureHubViewProps {
   activeSubTab: CultureSubTab;
   onSelectSubTab?: (tab: CultureSubTab) => void;
-  onSelectLesson?: (lesson: LessonData, preferredTab?: AppNavTab) => void;
+  onSelectLesson?: (lesson: LessonMeta, preferredTab?: AppNavTab) => void;
   onNavigateTab?: (tab: AppNavTab) => void;
   onSwitchToStudy?: () => void;
-  lessons?: LessonData[];
+  lessons?: LessonMeta[];
   /** Досието показва свързания урок — каталогът се зарежда при първото отворено досие */
   onRequestFullCurriculum?: () => void;
 }

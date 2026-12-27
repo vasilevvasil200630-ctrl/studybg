@@ -156,6 +156,7 @@ interface QuizViewProps {
   /** Сборен тест от грешки или каталог — резултатът не се отнася за текущия урок */
   isPractice?: boolean;
   currentLesson?: LessonData;
+  /** Урокът и другите уроци по същата тема — за нови въпроси */
   allLessons?: LessonData[];
   onReviewFlashcards: () => void;
   onNavigateTab?: (tab: AppNavTab) => void;

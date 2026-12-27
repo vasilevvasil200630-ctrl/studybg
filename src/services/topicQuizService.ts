@@ -11,7 +11,7 @@ import {
   type TopicQuiz,
   type TopicQuizQuestion,
 } from '../lib/topicQuiz';
-import type { LessonData, QuizQuestion } from '../types';
+import { isFullLesson, type LessonMeta, type QuizQuestion } from '../types';
 import { errorBankService, type SavedErrorItem } from './errorBankService';
 import { generateQuizQuestionsWithGemini, isAiAvailable } from './geminiService';
 import { MON_SUBJECTS } from '../data/monCurriculum/subjects';
@@ -28,7 +28,7 @@ export async function createTopicQuiz(params: {
   program: MonProgram;
   topic: TopicInProgram;
   /** Уроците от сайта, свързани с темата */
-  lessons: LessonData[];
+  lessons: LessonMeta[];
 }): Promise<TopicQuizResult> {
   const { program, topic, lessons } = params;
   let reason = 'AI генерирането не е включено в сайта.';
@@ -51,7 +51,14 @@ export async function createTopicQuiz(params: {
       reason = err instanceof Error ? err.message : 'AI не отговори.';
     }
   }
-  const fallback = lessonQuizFallback(topic.id, lessons);
+  const full = lessons.every(isFullLesson)
+    ? lessons
+    : await import('../data/lessonCatalog')
+        .then((m) => m.loadLessons(lessons.map((l) => l.id)))
+        .catch(() => {
+          throw new TopicQuizUnavailableError('Въпросите не се заредиха. Провери връзката с интернет и опитай отново.');
+        });
+  const fallback = lessonQuizFallback(topic.id, full);
   if (fallback) return { ...fallback, fallbackReason: reason };
   throw new TopicQuizUnavailableError(reason);
 }

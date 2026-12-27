@@ -1,12 +1,12 @@
 import React, { useMemo } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import type { LessonData } from '../types';
+import type { LessonMeta } from '../types';
 import { lessonNeighbours } from '../lib/lessonOrder';
 
 interface LessonTopicNavProps {
-  lessons: LessonData[];
+  lessons: LessonMeta[];
   lessonId: string;
-  onSelectLesson: (lesson: LessonData) => void;
+  onSelectLesson: (lesson: LessonMeta) => void;
   /** „top“ — само мястото на темата; „bottom“ — и бутоните към съседните теми */
   placement: 'top' | 'bottom';
 }
@@ -24,7 +24,7 @@ export const LessonTopicNav: React.FC<LessonTopicNavProps> = ({ lessons, lessonI
     );
   }
 
-  const open = (lesson: LessonData) => {
+  const open = (lesson: LessonMeta) => {
     onSelectLesson(lesson);
     window.scrollTo({ top: 0 });
   };

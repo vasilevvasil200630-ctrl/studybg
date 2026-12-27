@@ -132,7 +132,7 @@ describe('нов тест по тема', () => {
     const topic = programTopics(program).find((t) => t.title === 'Квадратни уравнения')!;
     return { program, topic };
   };
-  const lesson = { id: 'l1', title: 'Квадратни уравнения', quiz: [{ id: 1, question: 'Колко корена има x² = 4?', options: ['0', '1', '2', '3'], correctIndex: 2, explanation: '±2' }] } as unknown as LessonData;
+  const lesson = { id: 'l1', title: 'Квадратни уравнения', summary: { overview: '', keyPoints: [] }, quiz: [{ id: 1, question: 'Колко корена има x² = 4?', options: ['0', '1', '2', '3'], correctIndex: 2, explanation: '±2' }] } as unknown as LessonData;
 
   it('от AI: 10 въпроса, запомнени за следващия път', async () => {
     const { createTopicQuiz } = await import('../src/services/topicQuizService');

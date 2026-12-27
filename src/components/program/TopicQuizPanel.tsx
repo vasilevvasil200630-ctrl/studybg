@@ -5,13 +5,13 @@ import { MON_SUBJECTS } from '../../data/monCurriculum/subjects';
 import type { TopicQuizQuestion } from '../../lib/topicQuiz';
 import { MASTERY_LABELS, loadTopicMastery, masteryLevel, recordTopicResult } from '../../lib/topicMastery';
 import { createTopicQuiz, recordTopicQuizMistake, type TopicQuizResult } from '../../services/topicQuizService';
-import type { LessonData } from '../../types';
+import type { LessonMeta } from '../../types';
 import { MathText } from '../exam-engine/MathText';
 
 interface TopicQuizPanelProps {
   program: MonProgram;
   topic: TopicInProgram;
-  lessons: LessonData[];
+  lessons: LessonMeta[];
   onBack: () => void;
 }
 

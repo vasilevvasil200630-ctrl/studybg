@@ -62,6 +62,23 @@ export interface LessonData {
   monTopicIds?: string[];
 }
 
+/** Данните за урока, които стигат за списъци, подредба и филтри */
+export type LessonMeta = Pick<LessonData, 'id' | 'title' | 'subject' | 'grade' | 'audience' | 'examType' | 'monTopicIds'>;
+
+/** Урокът е с цялото си съдържание, а не само ред от списъка */
+export const isFullLesson = (lesson: LessonMeta): lesson is LessonData => 'summary' in lesson;
+
+/** Ред от указателя на уроците: съдържанието (конспект, карти, тест) се сваля отделно при отваряне */
+export interface LessonCard extends LessonMeta {
+  /** Началото на конспекта */
+  overview: string;
+  quizCount: number;
+  cardCount: number;
+  noteCount: number;
+  /** Файлът със съдържанието, напр. „monLessons/frA1“ */
+  pack: string;
+}
+
 export type GradeLevel =
   | 'Всички класове'
   | '5. клас'

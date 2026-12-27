@@ -333,7 +333,7 @@ export function getGlobalLeitnerDueStats(now: Date = new Date()): {
   const store = readLeitnerStore();
   const entries = Object.values(store);
   const boxCounts: Record<LeitnerBox, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-  const dueIds: string[] = [];
+  const due: { id: string; box: number; dueMs: number }[] = [];
   let box5MasteredCount = 0;
 
   for (const st of entries) {
@@ -344,12 +344,14 @@ export function getGlobalLeitnerDueStats(now: Date = new Date()): {
       box5MasteredCount += 1;
     }
     if (isLeitnerCardDue(st, now)) {
-      dueIds.push(st.id);
+      due.push({ id: st.id, box: safeBox, dueMs: Date.parse(st.nextDueAt) || 0 });
     }
   }
 
+  // Първо най-слабо научените и най-отдавна чакащите
+  due.sort((a, b) => a.box - b.box || a.dueMs - b.dueMs);
   return {
-    dueIds,
+    dueIds: due.map((d) => d.id),
     totalTracked: entries.length,
     boxCounts,
     box5MasteredCount

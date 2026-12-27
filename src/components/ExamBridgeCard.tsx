@@ -1,9 +1,9 @@
 import React from 'react';
 import { Clock, BookOpen, Trophy, CheckCircle2, Sparkles, GraduationCap } from 'lucide-react';
-import type { LessonData } from '../types';
+import type { LessonMeta } from '../types';
 
 export interface ExamBridgeCardProps {
-  lesson: LessonData;
+  lesson: LessonMeta;
   onLaunchSimulator: () => void;
   onOpenSummary?: () => void;
   contextTag?: string;

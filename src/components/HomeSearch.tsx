@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { ArrowRight, BookOpen, CheckCircle2, Compass, GraduationCap, Mic, Search, X } from 'lucide-react';
-import type { LessonData } from '../types';
+import type { LessonCard, LessonMeta } from '../types';
+import { useLessonSearch } from '../lib/useLessons';
 import type { AppNavTab } from './Navbar';
 import type { CultureSubTab } from './CultureHero';
 import type { UnsolvedMysteryItem } from '../data/generalKnowledgeData';
 
 interface HomeSearchProps {
-  lessons: LessonData[];
+  lessons: LessonCard[];
   totalLessonsCount: number;
-  onSelectLesson?: (lesson: LessonData, targetTab?: AppNavTab) => void;
+  onSelectLesson?: (lesson: LessonMeta, targetTab?: AppNavTab) => void;
   onNavigateCultureTab?: (tab: CultureSubTab) => void;
-  /** Иска пълния каталог (~2 MB) само при реално взаимодействие с търсачката */
+  /** Иска списъка с всички уроци само при реално взаимодействие с търсачката */
   onRequestFullCurriculum?: () => void;
 }
 
@@ -35,20 +36,16 @@ export const HomeSearch: React.FC<HomeSearchProps> = ({ lessons, totalLessonsCou
     };
   }, [omniSearchQuery, mysteriesPool.length, onRequestFullCurriculum]);
 
+  const foundLessons = useLessonSearch(lessons, omniSearchQuery);
+
   // Omni-search filtered results
   const omniResults = useMemo(() => {
     const q = omniSearchQuery.trim().toLowerCase();
     if (!q) return null;
 
-    const matchedLessons = lessons
-      .filter(
-        (l) =>
-          l.title.toLowerCase().includes(q) ||
-          l.subject.toLowerCase().includes(q) ||
-          l.summary.overview.toLowerCase().includes(q) ||
-          l.flashcards.some((f) => f.front.toLowerCase().includes(q) || f.back.toLowerCase().includes(q))
-      )
-      .slice(0, 6);
+    // Първо темите, в чието заглавие е търсеното
+    const inTitle = (l: LessonCard) => l.title.toLowerCase().includes(q);
+    const matchedLessons = [...foundLessons.filter(inTitle), ...foundLessons.filter((l) => !inTitle(l))].slice(0, 6);
 
     const matchedMysteries = mysteriesPool.filter(
       (m) =>
@@ -63,7 +60,7 @@ export const HomeSearch: React.FC<HomeSearchProps> = ({ lessons, totalLessonsCou
       matchedMysteries,
       total: matchedLessons.length + matchedMysteries.length
     };
-  }, [omniSearchQuery, lessons, mysteriesPool]);
+  }, [omniSearchQuery, foundLessons, mysteriesPool]);
 
   return (
           <div className="relative text-left">
@@ -158,7 +155,7 @@ export const HomeSearch: React.FC<HomeSearchProps> = ({ lessons, totalLessonsCou
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                          <span>Тест ({lesson.quiz.length})</span>
+                          <span>Тест ({lesson.quizCount})</span>
                         </button>
                         <button
                           onClick={() => {

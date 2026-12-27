@@ -1,10 +1,11 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Search, X, BookOpen, GraduationCap, ChevronRight, Check, ExternalLink, CheckSquare, CheckCircle2, ChevronDown } from 'lucide-react';
-import { LESSON_SUBJECTS, type LessonData } from '../types';
+import { LESSON_SUBJECTS, type LessonCard, type LessonMeta } from '../types';
 import { isLessonForGrade, lessonPlace } from '../lib/lessonOrder';
 import type { AppNavTab } from './Navbar';
 import { NativeDialog } from './NativeDialog';
 import { studyProgressService } from '../services/studyProgressService';
+import { useLessonSearch } from '../lib/useLessons';
 import { TOTAL_CURRICULUM_LESSONS_COUNT } from '../data/curriculumDatabase';
 
 type StageFilter = 'all' | 'dzi12' | 'nvo10' | 'gymnasium89' | 'junior57';
@@ -29,9 +30,9 @@ const INITIAL_MODAL_LIMIT = 60;
 interface QuickLessonSwitcherModalProps {
   isOpen: boolean;
   onClose: () => void;
-  lessons: LessonData[];
+  lessons: LessonCard[];
   currentLessonId: string;
-  onSelectLesson: (lesson: LessonData, targetTab?: AppNavTab) => void;
+  onSelectLesson: (lesson: LessonMeta, targetTab?: AppNavTab) => void;
 }
 
 export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> = ({
@@ -56,22 +57,16 @@ export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> =
     [isOpen]
   );
 
+  const foundLessons = useLessonSearch(lessons, searchQuery);
   const filteredLessons = useMemo(() => {
-    const query = searchQuery.toLowerCase().trim();
-    return lessons.filter((l) => {
+    return foundLessons.filter((l) => {
       if (selectedSubject !== 'Всички' && l.subject !== selectedSubject) return false;
 
       if (selectedStage !== 'all' && !STAGE_GRADES[selectedStage].some((g) => isLessonForGrade(l, g))) return false;
 
-      if (!query) return true;
-      return (
-        l.title.toLowerCase().includes(query) ||
-        l.subject.toLowerCase().includes(query) ||
-        l.grade.toLowerCase().includes(query) ||
-        l.summary.overview.toLowerCase().includes(query)
-      );
+      return true;
     });
-  }, [lessons, selectedSubject, selectedStage, searchQuery]);
+  }, [foundLessons, selectedSubject, selectedStage]);
 
   useEffect(() => {
     setVisibleLimit(INITIAL_MODAL_LIMIT);
@@ -228,7 +223,7 @@ export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> =
                         )}
                       </div>
                       <div className="text-sm font-bold text-slate-900 truncate">{lesson.title}</div>
-                      <div className="text-xs text-slate-500 line-clamp-1">{lesson.summary.overview}</div>
+                      <div className="text-xs text-slate-500 line-clamp-1">{lesson.overview}</div>
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -251,7 +246,7 @@ export const QuickLessonSwitcherModal: React.FC<QuickLessonSwitcherModalProps> =
                         title="Стартирай директно теста по този урок"
                       >
                         <CheckSquare className="w-3.5 h-3.5" />
-                        <span>Тест ({lesson.quiz.length})</span>
+                        <span>Тест ({lesson.quizCount})</span>
                       </span>
                       {isSelected ? (
                         <div className="flex items-center gap-1 text-xs text-blue-700 font-bold bg-blue-100 px-2 py-1 rounded-lg border border-blue-200">

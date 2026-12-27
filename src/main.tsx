@@ -6,6 +6,8 @@ import { pwaService } from './services/pwaService'
 
 // Остарял chunk след нов деплой: презареждаме веднъж (не повече от веднъж на 10 s)
 window.addEventListener('vite:preloadError', (event) => {
+  // Без интернет презареждането не помага, а би прекъснало започнат тест: екранът сам показва съобщение
+  if (!navigator.onLine) return;
   event.preventDefault();
   const key = 'studybg_chunk_reload_at';
   try {

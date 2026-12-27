@@ -1069,7 +1069,7 @@ function normalizeLessonMetadata(lesson: LessonData): LessonData {
   return examType === lesson.examType ? lesson : { ...lesson, examType };
 }
 
-function ensureNotebookChecklist(rawLesson: LessonData): LessonData {
+export function ensureNotebookChecklist(rawLesson: LessonData): LessonData {
   const lesson = normalizeLessonMetadata(rawLesson);
   if (lesson.notebookChecklist && lesson.notebookChecklist.length > 0) {
     return lesson;
@@ -1135,10 +1135,10 @@ export const CURRICULUM_LESSONS: LessonData[] = orderLessons(
 let cachedFullCurriculum: LessonData[] | null = null;
 let inflightCurriculumPromise: Promise<LessonData[]> | null = null;
 
-export function getCachedOrCoreLessons(): LessonData[] {
-  return cachedFullCurriculum || CURRICULUM_LESSONS;
-}
-
+/**
+ * Всички уроци с пълното им съдържание (над 4 MB) — само за проверките, скриптовете и тестовете.
+ * Сайтът ползва указателя и сваля урок по урок: виж lessonCatalog.ts.
+ */
 export async function loadFullCurriculumLessons(): Promise<LessonData[]> {
   if (cachedFullCurriculum) {
     return cachedFullCurriculum;

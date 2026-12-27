@@ -1,15 +1,15 @@
 import React from 'react';
 import { Camera, BookOpen, ArrowRight, ShieldCheck, CheckSquare, GraduationCap, Compass, Clock, Scale } from 'lucide-react';
-import type { LessonData } from '../types';
+import type { LessonMeta } from '../types';
 import type { AppNavTab } from './Navbar';
 import type { CultureSubTab } from './CultureHero';
 import { MaturaPlusBridgeBanner } from './MaturaPlusBridgeBanner';
 
 interface HeroProps {
   onScanClick: () => void;
-  onSelectSample: (lesson: LessonData) => void;
-  lessons: LessonData[];
-  currentLesson: LessonData;
+  onSelectSample: (lesson: LessonMeta) => void;
+  lessons: LessonMeta[];
+  currentLesson: LessonMeta;
   onNavigateTab: (tab: AppNavTab) => void;
   onScrollToCatalog: () => void;
   onNavigateCultureTab?: (tab: CultureSubTab) => void;

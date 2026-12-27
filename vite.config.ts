@@ -32,21 +32,6 @@ export default defineConfig({
           if (id.includes('node_modules/lucide-react/')) {
             return 'vendor-icons';
           }
-          if (id.includes('curriculumExpansionLessonsPart3')) {
-            return 'data-curriculum-exp3';
-          }
-          if (id.includes('curriculumExpansionLessonsPart2')) {
-            return 'data-curriculum-exp2';
-          }
-          if (id.includes('curriculumExpansionLessonsPart1B')) {
-            return 'data-curriculum-exp1b';
-          }
-          if (id.includes('curriculumExpansionLessons')) {
-            return 'data-curriculum-exp1a';
-          }
-          if (id.includes('curriculumCorePack')) {
-            return 'data-curriculum-core-pack';
-          }
           if (id.includes('curriculumDatabase')) {
             return 'data-curriculum-seed';
           }
@@ -114,64 +99,12 @@ export default defineConfig({
           if (id.includes('src/data/dippkPapers/')) {
             return 'data-exam-dippk-v1';
           }
-          if (id.includes('src/data/monLessons/hydrateMonLessons') || id.includes('src/data/monLessons/writeLessons') || id.includes('src/data/monLessons/group')) {
-            return 'mon-lessons-runtime';
+          // Всеки файл с уроци е отделен: сваля се само когато трябва урок от него (src/data/lessonPacks.ts)
+          if (id.includes('src/data/monLessons/hydrateMonLessons') || id.includes('src/data/monLessons/writeLessons')) {
+            return 'lessons-runtime';
           }
-          // Нови уроци: 5.–7. клас (g5Math…), другите чужди езици (frA1, esB1, ruA1, itaA1), ПП езици (proEnB1), професии (vocSoftware)
-          const added = /src\/data\/monLessons\/(g[567]|fr|es|ru|ita|pro(?:En|De)|voc)[A-Z]/.exec(id);
-          if (added) {
-            return `mon-lessons-${added[1].toLowerCase()}`;
-          }
-          if (id.includes('src/data/monLessons/pp')) {
-            if (/ppMath/.test(id)) {
-              return 'mon-lessons-pp-math';
-            }
-            if (/pp(Inf|It)/.test(id)) {
-              return 'mon-lessons-pp-cs';
-            }
-            if (/ppFa/.test(id)) {
-              return 'mon-lessons-pp-fa';
-            }
-            if (/ppBio/.test(id)) {
-              return 'mon-lessons-pp-bio';
-            }
-            if (/ppHim/.test(id)) {
-              return 'mon-lessons-pp-chem';
-            }
-            if (/pp(Bel|Phil)/.test(id)) {
-              return 'mon-lessons-pp-hum-a';
-            }
-            if (/ppHistory/.test(id)) {
-              return 'mon-lessons-pp-hist';
-            }
-            if (/pp(Geo|Go)/.test(id)) {
-              return 'mon-lessons-pp-geo';
-            }
-            return 'mon-lessons-pp-arts';
-          }
-          if (id.includes('src/data/monLessons/')) {
-            if (/\/en[A-Z]/.test(id)) {
-              return 'mon-lessons-lang-en';
-            }
-            if (/\/de[A-Z]/.test(id)) {
-              return 'mon-lessons-lang-de';
-            }
-            if (/\/(math|inf|it)\d/.test(id)) {
-              return 'mon-lessons-oop-math-cs';
-            }
-            if (/\/(phys|chem|bio)\d/.test(id)) {
-              return 'mon-lessons-oop-sci';
-            }
-            if (/\/tp\d/.test(id)) {
-              return 'mon-lessons-oop-tp';
-            }
-            if (/\/(bel|geo)\d/.test(id)) {
-              return 'mon-lessons-oop-bel-geo';
-            }
-            if (/\/hist\d/.test(id)) {
-              return 'mon-lessons-oop-hist';
-            }
-            return 'mon-lessons-oop-hum-b';
+          if (id.includes('src/data/lessonIndex/')) {
+            return id.includes('search.txt') ? 'lessons-search' : 'lessons-index';
           }
         }
       }

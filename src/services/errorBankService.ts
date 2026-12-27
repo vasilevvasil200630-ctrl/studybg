@@ -1,4 +1,4 @@
-import type { QuizQuestion, LessonData } from '../types';
+import type { QuizQuestion, LessonMeta } from '../types';
 import type { AnswerReview } from '../lib/examMistakes';
 import { isObjectItem, readStoredArray } from '../lib/storage';
 
@@ -74,7 +74,7 @@ export const errorBankService = {
 
   recordQuizError(
     question: QuizQuestion,
-    lesson: LessonData,
+    lesson: LessonMeta,
     selectedOptionIndex: number
   ): SavedErrorItem {
     const errors = [...this.getAllErrors()];
@@ -123,7 +123,7 @@ export const errorBankService = {
     requirement: string,
     whyNeeded: string,
     suggestedNotes: string,
-    lesson: LessonData,
+    lesson: LessonMeta,
     checkId: string
   ): SavedErrorItem {
     const errors = [...this.getAllErrors()];

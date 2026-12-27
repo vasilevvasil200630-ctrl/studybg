@@ -13,12 +13,12 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { WISDOM_QUOTES_DATA, type WisdomQuoteItem } from '../data/generalKnowledgeData';
-import type { LessonData } from '../types';
+import type { LessonMeta } from '../types';
 import type { AppNavTab } from './Navbar';
 
 interface CultureWisdomViewProps {
-  lessons?: LessonData[];
-  onSelectLesson?: (lesson: LessonData) => void;
+  lessons?: LessonMeta[];
+  onSelectLesson?: (lesson: LessonMeta) => void;
   onNavigateTab?: (tab: AppNavTab) => void;
 }
 

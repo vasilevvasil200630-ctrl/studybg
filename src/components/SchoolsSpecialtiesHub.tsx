@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   GraduationCap,
   BookOpen,
@@ -28,7 +28,8 @@ import {
   Film,
   HeartHandshake
 } from 'lucide-react';
-import type { LessonData } from '../types';
+import type { LessonData, LessonMeta } from '../types';
+import { useLesson, useTopicLessons } from '../lib/useLessons';
 import type { AppNavTab } from './Navbar';
 import {
   buildTailoredSpecialtyLesson,
@@ -42,8 +43,11 @@ import {
 } from '../data/schoolsSpecialtiesDatabase';
 
 interface SchoolsSpecialtiesHubProps {
-  allLessons: LessonData[];
-  onSelectLesson: (lesson: LessonData, targetTab?: AppNavTab) => void;
+  allLessons: LessonMeta[];
+  /** Отваря урок по id — и докато списъкът с уроците още се зарежда */
+  onOpenLessonId: (lessonId: string, targetTab?: AppNavTab) => void;
+  /** Сваля урока `baseId` и отваря урока, който `build` сглобява от него и от уроците по същата тема */
+  onOpenTailored: (baseId: string, build: (base: LessonData, topicLessons: LessonData[]) => LessonData, targetTab: AppNavTab) => void;
   initialSchoolId?: string;
 }
 
@@ -446,11 +450,10 @@ const DIPLOMA_DEFENSE_ASSIGNMENTS: {
   }
 ];
 
-type OpenAction = (lesson: LessonData, allLessons: LessonData[]) => void;
-
 export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
   allLessons,
-  onSelectLesson,
+  onOpenLessonId,
+  onOpenTailored,
   initialSchoolId
 }) => {
   const [selectedSchoolId, setSelectedSchoolId] = useState<string>(
@@ -487,32 +490,17 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
   }, [selectedSchoolId]);
 
   const lessonByIdMap = useMemo(() => {
-    const map = new Map<string, LessonData>();
+    const map = new Map<string, LessonMeta>();
     for (const lesson of allLessons) {
       map.set(lesson.id, lesson);
     }
     return map;
   }, [allLessons]);
 
-  // Каталогът се дозарежда след отваряне на страницата. Натиснатият бутон изчаква точния урок,
-  // вместо да отвори първия наличен
-  const [waiting, setWaiting] = useState<{ lessonId: string; open: OpenAction } | null>(null);
-  const openWhenLoaded = (lessonId: string, open: OpenAction) => {
-    const found = lessonByIdMap.get(lessonId);
-    if (found) open(found, allLessons);
-    else setWaiting({ lessonId, open });
-  };
-  useEffect(() => {
-    if (!waiting) return;
-    const found = lessonByIdMap.get(waiting.lessonId);
-    if (!found) return;
-    setWaiting(null);
-    waiting.open(found, allLessons);
-  }, [waiting, lessonByIdMap, allLessons]);
-
-  const handleOpenLessonById = (lessonId: string, targetTab: AppNavTab = 'summary') => {
-    openWhenLoaded(lessonId, (lesson) => onSelectLesson(lesson, targetTab));
-  };
+  // Уроците за новите варианти на теста на направлението се свалят при първия нов вариант
+  const trainerBaseId = selectedSchool.specialties[0]?.linkedLessonId;
+  const { lesson: trainerBase } = useLesson(trainerVariant > 0 ? trainerBaseId : undefined);
+  const trainerTopic = useTopicLessons(trainerBase, true);
 
   const filteredGradeMatrix = useMemo(() => {
     return GRADE_8_TO_12_COMPLETE_SUBJECT_MATRIX.filter((g) => {
@@ -541,16 +529,11 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
   const linkedLessonsForSelectedSchool = useMemo(() => {
     return selectedSchool.linkedLessonIds
       .map((id) => lessonByIdMap.get(id))
-      .filter((l): l is LessonData => Boolean(l));
+      .filter((l): l is LessonMeta => Boolean(l));
   }, [selectedSchool, lessonByIdMap]);
 
   return (
     <div className="space-y-8 animate-fadeIn pb-12">
-      {waiting && (
-        <div role="status" className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-center text-sm font-semibold text-white shadow-lg">
-          Урокът се зарежда…
-        </div>
-      )}
       {/* СЕКЦИЯ 1: Избор на вид училище и специалност (16 специални секции) */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -693,9 +676,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                       </span>
                       <button
                         onClick={() => {
-                          openWhenLoaded(spec.linkedLessonId, (base, all) =>
-                            onSelectLesson(buildTailoredSpecialtyLesson(selectedSchool, spec, base, all), 'quiz')
-                          );
+                          onOpenTailored(spec.linkedLessonId, (base, topic) => buildTailoredSpecialtyLesson(selectedSchool, spec, base, topic), 'quiz');
                         }}
                         className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors cursor-pointer"
                       >
@@ -704,9 +685,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                       </button>
                       <button
                         onClick={() => {
-                          openWhenLoaded(spec.linkedLessonId, (base, all) =>
-                            onSelectLesson(buildTailoredSpecialtyLesson(selectedSchool, spec, base, all), 'summary')
-                          );
+                          onOpenTailored(spec.linkedLessonId, (base, topic) => buildTailoredSpecialtyLesson(selectedSchool, spec, base, topic), 'summary');
                         }}
                         className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors"
                       >
@@ -828,13 +807,10 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                   ? selectedSchool.specialtyQuiz
                   : (() => {
                       const firstSpec = selectedSchool.specialties[0];
-                      const base =
-                        (firstSpec && lessonByIdMap.get(firstSpec.linkedLessonId)) ||
-                        linkedLessonsForSelectedSchool[0] ||
-                        allLessons[0];
+                      const base = trainerBase;
                       if (!base || !firstSpec) return selectedSchool.specialtyQuiz;
-                      const tailored = buildTailoredSpecialtyLesson(selectedSchool, firstSpec, base, allLessons);
-                      return generateInfiniteLessonQuiz(tailored, allLessons, trainerVariant, 4).map((gq, idx) => ({
+                      const tailored = buildTailoredSpecialtyLesson(selectedSchool, firstSpec, base, trainerTopic);
+                      return generateInfiniteLessonQuiz(tailored, trainerTopic, trainerVariant, 4).map((gq, idx) => ({
                         id: `${selectedSchool.id}-v${trainerVariant}-${idx + 1}`,
                         question: gq.question,
                         options: gq.options,
@@ -934,7 +910,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
               {linkedLessonsForSelectedSchool.map((lesson) => (
                 <button
                   key={lesson.id}
-                  onClick={() => onSelectLesson(lesson)}
+                  onClick={() => onOpenLessonId(lesson.id)}
                   className="text-left p-3.5 rounded-2xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 transition-all flex items-center justify-between gap-3 group"
                 >
                   <div className="min-w-0">
@@ -1097,9 +1073,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                       <div className="shrink-0 flex items-center gap-2">
                         <button
                           onClick={() => {
-                            openWhenLoaded(subj.linkedLessonId, (base, all) =>
-                              onSelectLesson(buildTailoredMatrixSubjectLesson(gradeBlock, subj, base, all), 'quiz')
-                            );
+                            onOpenTailored(subj.linkedLessonId, (base, topic) => buildTailoredMatrixSubjectLesson(gradeBlock, subj, base, topic), 'quiz');
                           }}
                           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
                         >
@@ -1108,9 +1082,7 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
                         </button>
                         <button
                           onClick={() => {
-                            openWhenLoaded(subj.linkedLessonId, (base, all) =>
-                              onSelectLesson(buildTailoredMatrixSubjectLesson(gradeBlock, subj, base, all), 'summary')
-                            );
+                            onOpenTailored(subj.linkedLessonId, (base, topic) => buildTailoredMatrixSubjectLesson(gradeBlock, subj, base, topic), 'summary');
                           }}
                           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600/90 hover:bg-blue-500 text-white text-xs font-bold transition-all shadow-sm"
                         >
@@ -1465,14 +1437,14 @@ export const SchoolsSpecialtiesHub: React.FC<SchoolsSpecialtiesHubProps> = ({
 
                 <div className="pt-2">
                   <button
-                    onClick={() => handleOpenLessonById(activeDefense.linkedLessonId, 'quiz')}
+                    onClick={() => onOpenLessonId(activeDefense.linkedLessonId, 'quiz')}
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors mr-2 cursor-pointer"
                   >
                     <Sparkles className="w-4 h-4" />
                     Тест по тази дипломна защита (∞)
                   </button>
                   <button
-                    onClick={() => handleOpenLessonById(activeDefense.linkedLessonId, 'summary')}
+                    onClick={() => onOpenLessonId(activeDefense.linkedLessonId, 'summary')}
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
                   >
                     <BookOpen className="w-4 h-4" />

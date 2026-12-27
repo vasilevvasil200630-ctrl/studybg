@@ -1,4 +1,4 @@
-import type { LessonData, LessonGrade } from '../../types';
+import type { LessonMeta, LessonGrade } from '../../types';
 import { practiceTopics, programGrades } from './index';
 import { MON_SUBJECTS } from './subjects';
 import type { MonProgram } from './types';
@@ -76,9 +76,9 @@ interface LessonCoverageIndex {
   programCache: Map<string, ProgramCoverage>;
 }
 
-const coverageIndexCache = new WeakMap<LessonData[], LessonCoverageIndex>();
+const coverageIndexCache = new WeakMap<LessonMeta[], LessonCoverageIndex>();
 
-function getCoverageIndex(lessons: LessonData[]): LessonCoverageIndex {
+function getCoverageIndex(lessons: LessonMeta[]): LessonCoverageIndex {
   let idx = coverageIndexCache.get(lessons);
   if (idx) return idx;
 
@@ -121,7 +121,7 @@ function getCoverageIndex(lessons: LessonData[]): LessonCoverageIndex {
   return idx;
 }
 
-export function programCoverage(program: MonProgram, lessons: LessonData[]): ProgramCoverage {
+export function programCoverage(program: MonProgram, lessons: LessonMeta[]): ProgramCoverage {
   const idx = getCoverageIndex(lessons);
   const cached = idx.programCache.get(program.id);
   if (cached) return cached;

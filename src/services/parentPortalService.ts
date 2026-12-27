@@ -9,7 +9,7 @@ import { getCachedGoogleProfile } from './authService';
 import { LITERATURE_CANON } from '../data/literatureDatabase';
 import { pointsToGrade } from '../lib/monGradeScale';
 import type { WeeklyDigestData } from './mailingService';
-import type { LessonData } from '../types';
+import type { LessonMeta } from '../types';
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const CODE_LENGTH = 6;
@@ -403,7 +403,7 @@ export const parentPortalService = {
   /**
    * Изчислява пълните данни за Родителския портал от реалния прогрес на ученика в StudyBG.
    */
-  computeChildPortalData(lessons: LessonData[] = []): PortalChildData {
+  computeChildPortalData(lessons: LessonMeta[] = []): PortalChildData {
     const state = this.getState();
     const progress = studyProgressService.getProgress();
     const googleProfile = getCachedGoogleProfile();
@@ -584,7 +584,7 @@ export const parentPortalService = {
   /**
    * Изгражда структурираните данни за седмичния родителски дайджест (buildWeeklyDigestHtml).
    */
-  buildStudentWeeklyDigestData(lessons: LessonData[] = []): WeeklyDigestData {
+  buildStudentWeeklyDigestData(lessons: LessonMeta[] = []): WeeklyDigestData {
     const progress = studyProgressService.getProgress();
     const childData = this.computeChildPortalData(lessons);
     const resolvedErrors = errorBankService.getAllErrors().filter((e) => e.resolved);

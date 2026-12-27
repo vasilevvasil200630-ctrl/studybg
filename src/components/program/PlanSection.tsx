@@ -6,14 +6,14 @@ import type { PlannedSubject } from '../../data/monCurriculum/studentPrograms';
 import { PLAN_REASON_LABELS, buildPersonalPlan, type PlanTask } from '../../lib/personalPlan';
 import { WEEKDAY_SHORT, type StudentProfile } from '../../lib/studentProfile';
 import type { TopicMasteryRecord } from '../../lib/topicMastery';
-import type { LessonData } from '../../types';
+import type { LessonMeta } from '../../types';
 
 interface PlanSectionProps {
   profile: StudentProfile;
   subjects: PlannedSubject[];
   mastery: Record<string, TopicMasteryRecord>;
-  lessons: LessonData[];
-  onStartQuiz: (program: MonProgram, topic: TopicInProgram, lessons: LessonData[]) => void;
+  lessons: LessonMeta[];
+  onStartQuiz: (program: MonProgram, topic: TopicInProgram, lessons: LessonMeta[]) => void;
   onChangeProfile: (profile: StudentProfile) => void;
 }
 
@@ -31,10 +31,10 @@ export const PlanSection: React.FC<PlanSectionProps> = ({ profile, subjects, mas
   const topicsBySubject = useMemo(() => testable.map((subject) => ({ subject, topics: practiceTopics(subject.program) })), [testable]);
   const lessonsByTopic = useMemo(() => {
     const byId = new Map(lessons.map((l) => [l.id, l]));
-    const out = new Map<string, LessonData[]>();
+    const out = new Map<string, LessonMeta[]>();
     for (const s of testable) {
       for (const t of programCoverage(s.program, lessons).topics) {
-        if (t.lessonIds.length) out.set(t.topicId, t.lessonIds.map((id) => byId.get(id)).filter((l): l is LessonData => Boolean(l)));
+        if (t.lessonIds.length) out.set(t.topicId, t.lessonIds.map((id) => byId.get(id)).filter((l): l is LessonMeta => Boolean(l)));
       }
     }
     return out;

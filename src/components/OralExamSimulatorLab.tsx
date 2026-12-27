@@ -14,16 +14,16 @@ import {
   Send,
   Loader2
 } from 'lucide-react';
-import type { LessonData } from '../types';
+import type { LessonData, LessonMeta } from '../types';
 import { SUBJECTS_LIST } from '../data/curriculumDatabase';
 import { evaluateOralAnswerWithGemini, type OralExamAiEvaluation, AI_EXAMINER_LABEL } from '../services/geminiService';
 import { isObjectItem, readStoredArray } from '../lib/storage';
 import { EXTRA_DIPPK_COMMISSION_TICKETS, EXTRA_UNIVERSITY_COLLOQUIUM_TICKETS } from '../data/oralExamTickets';
 
 interface OralExamSimulatorLabProps {
-  lessons: LessonData[];
+  lessons: LessonMeta[];
   currentLesson: LessonData;
-  onSelectLesson?: (lesson: LessonData) => void;
+  onSelectLesson?: (lesson: LessonMeta) => void;
 }
 
 interface GradeBookEntry {
@@ -351,7 +351,6 @@ export const OralExamSimulatorLab: React.FC<OralExamSimulatorLabProps> = ({
   const [oralMode, setOralMode] = useState<'lesson' | 'dippk' | 'university'>('lesson');
   const [selectedSpecialTicketId, setSelectedSpecialTicketId] = useState<string>(DIPPK_COMMISSION_TICKETS[0].id);
   const [selectedSubject, setSelectedSubject] = useState<string>('Всички предмети');
-  const [activeLessonId, setActiveLessonId] = useState<string>(currentLesson.id);
   const [questionIndex, setQuestionIndex] = useState<number>(0);
   const [studentAnswer, setStudentAnswer] = useState<string>('');
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
@@ -388,7 +387,6 @@ export const OralExamSimulatorLab: React.FC<OralExamSimulatorLabProps> = ({
       : 'Времето за експозето изтече — въпроси от комисията';
 
   useEffect(() => {
-    setActiveLessonId(currentLesson.id);
     setQuestionIndex(0);
     setStudentAnswer('');
     setIsSubmitted(false);
@@ -425,9 +423,7 @@ export const OralExamSimulatorLab: React.FC<OralExamSimulatorLabProps> = ({
     return lessons.filter((l) => l.subject === selectedSubject);
   }, [lessons, selectedSubject]);
 
-  const activeLesson = useMemo(() => {
-    return lessons.find((l) => l.id === activeLessonId) || filteredLessons[0] || currentLesson;
-  }, [lessons, activeLessonId, filteredLessons, currentLesson]);
+  const activeLesson = currentLesson;
 
   // Build oral questions list for the active lesson or special ticket
   const oralQuestions = useMemo(() => {
@@ -627,7 +623,6 @@ export const OralExamSimulatorLab: React.FC<OralExamSimulatorLabProps> = ({
     }
     const randomLesson = lessons[Math.floor(Math.random() * lessons.length)] || activeLesson;
     setSelectedSubject('Всички предмети');
-    setActiveLessonId(randomLesson.id);
     onSelectLesson?.(randomLesson);
     setQuestionIndex(Math.floor(Math.random() * 5));
     setStudentAnswer('');
@@ -788,7 +783,7 @@ export const OralExamSimulatorLab: React.FC<OralExamSimulatorLabProps> = ({
                       ? lessons[0]
                       : lessons.find((l) => l.subject === subj) || lessons[0];
                   if (firstMatch) {
-                    setActiveLessonId(firstMatch.id);
+                    onSelectLesson?.(firstMatch);
                     setQuestionIndex(0);
                     setStudentAnswer('');
                     setIsSubmitted(false);
@@ -813,7 +808,6 @@ export const OralExamSimulatorLab: React.FC<OralExamSimulatorLabProps> = ({
                 onChange={(e) => {
                   const found = lessons.find((l) => l.id === e.target.value);
                   if (found) {
-                    setActiveLessonId(found.id);
                     onSelectLesson?.(found);
                     setQuestionIndex(0);
                     setStudentAnswer('');

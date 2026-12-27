@@ -12,7 +12,7 @@ import {
   Sparkles,
   TriangleAlert
 } from 'lucide-react';
-import type { LessonData } from '../../types';
+import type { LessonMeta } from '../../types';
 import {
   loadMonCatalog,
   loadTopicDetails,
@@ -172,8 +172,8 @@ function useTopicMastery(): Record<string, TopicMasteryRecord> {
 }
 
 interface MyProgramViewProps {
-  lessons: LessonData[];
-  onSelectLesson: (lesson: LessonData) => void;
+  lessons: LessonMeta[];
+  onSelectLesson: (lesson: LessonMeta) => void;
 }
 
 const ROLE_TITLES: Record<PlannedSubject['role'], { title: string; subtitle: string; badge: string }> = {
@@ -259,17 +259,17 @@ function profileSummary(profile: StudentProfile): string {
 interface ProgramOverviewProps {
   profile: StudentProfile;
   catalog: MonProgram[];
-  lessons: LessonData[];
+  lessons: LessonMeta[];
   onEdit: () => void;
   onChangeProfile: (profile: StudentProfile) => void;
-  onSelectLesson: (lesson: LessonData) => void;
+  onSelectLesson: (lesson: LessonMeta) => void;
 }
 
 const ProgramOverview: React.FC<ProgramOverviewProps> = ({ profile, catalog, lessons, onEdit, onChangeProfile, onSelectLesson }) => {
   const plan = useMemo(() => buildStudentPlan(profile, catalog), [profile, catalog]);
   const mastery = useTopicMastery();
-  const [quiz, setQuiz] = useState<{ program: MonProgram; topic: TopicInProgram; lessons: LessonData[] } | null>(null);
-  const [aiLesson, setAiLesson] = useState<{ program: MonProgram; topic: TopicInProgram; lessons: LessonData[] } | null>(null);
+  const [quiz, setQuiz] = useState<{ program: MonProgram; topic: TopicInProgram; lessons: LessonMeta[] } | null>(null);
+  const [aiLesson, setAiLesson] = useState<{ program: MonProgram; topic: TopicInProgram; lessons: LessonMeta[] } | null>(null);
   const [diagnosticOpen, setDiagnosticOpen] = useState(false);
   const included = plan.subjects.filter((s) => s.included);
   const left = plan.subjects.filter((s) => !s.included);
@@ -339,7 +339,7 @@ const ProgramOverview: React.FC<ProgramOverviewProps> = ({ profile, catalog, les
     );
   }
 
-  const openQuiz = (program: MonProgram, topic: TopicInProgram, topicLessons: LessonData[]) => {
+  const openQuiz = (program: MonProgram, topic: TopicInProgram, topicLessons: LessonMeta[]) => {
     setQuiz({ program, topic, lessons: topicLessons });
     window.scrollTo({ top: 0 });
   };
@@ -550,13 +550,13 @@ const ProgramOverview: React.FC<ProgramOverviewProps> = ({ profile, catalog, les
 interface SubjectRowProps {
   subject: PlannedSubject;
   defaultOpen?: boolean;
-  lessons: LessonData[];
-  lessonById: Map<string, LessonData>;
+  lessons: LessonMeta[];
+  lessonById: Map<string, LessonMeta>;
   mastery: Record<string, TopicMasteryRecord>;
   onRemove: () => void;
-  onSelectLesson: (lesson: LessonData) => void;
-  onStartQuiz: (program: MonProgram, topic: TopicInProgram, lessons: LessonData[]) => void;
-  onOpenAiLesson: (program: MonProgram, topic: TopicInProgram, lessons: LessonData[]) => void;
+  onSelectLesson: (lesson: LessonMeta) => void;
+  onStartQuiz: (program: MonProgram, topic: TopicInProgram, lessons: LessonMeta[]) => void;
+  onOpenAiLesson: (program: MonProgram, topic: TopicInProgram, lessons: LessonMeta[]) => void;
 }
 
 const SubjectRow: React.FC<SubjectRowProps> = ({
@@ -638,10 +638,10 @@ const SubjectRow: React.FC<SubjectRowProps> = ({
 const TopicList: React.FC<{
   program: MonProgram;
   lessonsFor: Map<string, string[]>;
-  lessonById: Map<string, LessonData>;
+  lessonById: Map<string, LessonMeta>;
   mastery: Record<string, TopicMasteryRecord>;
-  onSelectLesson: (lesson: LessonData) => void;
-  onStartQuiz: (topic: TopicInProgram, lessons: LessonData[]) => void;
+  onSelectLesson: (lesson: LessonMeta) => void;
+  onStartQuiz: (topic: TopicInProgram, lessons: LessonMeta[]) => void;
   onOpenAiLesson: (topic: TopicInProgram) => void;
 }> = ({ program, lessonsFor, lessonById, mastery, onSelectLesson, onStartQuiz, onOpenAiLesson }) => {
   const topics = useMemo(() => programTopics(program), [program]);
@@ -675,7 +675,7 @@ const TopicList: React.FC<{
         const moduleHeading = t.module && t.module !== lastModule ? t.module : null;
         lastModule = t.module;
         const isSection = !lessonsFor.has(t.id);
-        const linked = (lessonsFor.get(t.id) ?? []).map((id) => lessonById.get(id)).filter((l): l is LessonData => Boolean(l));
+        const linked = (lessonsFor.get(t.id) ?? []).map((id) => lessonById.get(id)).filter((l): l is LessonMeta => Boolean(l));
         const isExpanded = expandedTopicId === t.id;
         const details = detailsCache[t.id];
 

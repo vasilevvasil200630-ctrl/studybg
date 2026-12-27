@@ -32,7 +32,7 @@ import { errorBankService } from '../services/errorBankService';
 import { AUTH_SYNC_EVENT, getCachedGoogleProfile, type GoogleUserProfile } from '../services/authService';
 import { LITERATURE_CANON } from '../data/literatureDatabase';
 import { GRAMMAR_QUESTIONS } from '../data/grammarDatabase';
-import { LESSON_SUBJECTS, type LessonData, type LessonSubject } from '../types';
+import { LESSON_SUBJECTS, type LessonMeta, type LessonSubject } from '../types';
 import { isLessonForGrade } from '../lib/lessonOrder';
 import { loadStudentProfile } from '../lib/studentProfile';
 import type { AppNavTab } from './Navbar';
@@ -134,9 +134,9 @@ const LiveExamCountdownGrid: React.FC<LiveExamCountdownGridProps> = React.memo((
 LiveExamCountdownGrid.displayName = 'LiveExamCountdownGrid';
 
 interface StudyPlannerDashboardProps {
-  lessons: LessonData[];
+  lessons: LessonMeta[];
   onNavigateTab: (tab: AppNavTab) => void;
-  onSelectLesson: (lesson: LessonData, preferredTab?: AppNavTab) => void;
+  onSelectLesson: (lesson: LessonMeta, preferredTab?: AppNavTab) => void;
   onOpenAuthModal?: () => void;
 }
 

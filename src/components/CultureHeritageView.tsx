@@ -15,13 +15,13 @@ import {
 import { BULGARIAN_HERITAGE_DATA, type HeritageItem } from '../data/generalKnowledgeData';
 import { ExamBridgeCard } from './ExamBridgeCard';
 import { findLessonForHeritageItem } from '../services/curriculumBridge';
-import type { LessonData } from '../types';
+import type { LessonMeta } from '../types';
 import type { AppNavTab } from './Navbar';
 import { isString, readStoredArray } from '../lib/storage';
 
 interface CultureHeritageViewProps {
-  lessons?: LessonData[];
-  onSelectLesson?: (lesson: LessonData, preferredTab?: AppNavTab) => void;
+  lessons?: LessonMeta[];
+  onSelectLesson?: (lesson: LessonMeta, preferredTab?: AppNavTab) => void;
   onNavigateTab?: (tab: AppNavTab) => void;
   onSwitchToStudy?: () => void;
 }

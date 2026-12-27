@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { Printer, ShieldCheck, Eye, EyeOff, GraduationCap, BookOpen, CheckSquare, Award } from 'lucide-react';
-import type { LessonData } from '../types';
+import type { LessonData, LessonMeta } from '../types';
 import type { AppNavTab } from './Navbar';
 import { generateInfiniteLessonQuiz } from '../services/infiniteQuizGenerator';
 
 interface ExamTestPaperGeneratorProps {
   currentLesson: LessonData;
-  allLessons: LessonData[];
-  onSelectLesson: (lesson: LessonData) => void;
+  /** Списъкът за избор на урок */
+  lessons: LessonMeta[];
+  /** Урокът и другите уроци по същата тема — за новите варианти */
+  topicLessons: LessonData[];
+  onSelectLesson: (lesson: LessonMeta) => void;
   onNavigateTab?: (tab: AppNavTab) => void;
 }
 
@@ -185,7 +188,8 @@ const DIPPK_OFFICIAL_WRITTEN_TICKETS: DippkWrittenTicketTemplate[] = [
 
 export const ExamTestPaperGenerator: React.FC<ExamTestPaperGeneratorProps> = ({
   currentLesson,
-  allLessons,
+  lessons,
+  topicLessons,
   onSelectLesson,
   onNavigateTab
 }) => {
@@ -208,11 +212,11 @@ export const ExamTestPaperGenerator: React.FC<ExamTestPaperGeneratorProps> = ({
   // Group A uses original questions; Group B reverses question order AND rotates option order
   const questionsA =
     paperVariantNumber > 0
-      ? generateInfiniteLessonQuiz(currentLesson, allLessons, paperVariantNumber * 2 - 1, 10)
+      ? generateInfiniteLessonQuiz(currentLesson, topicLessons, paperVariantNumber * 2 - 1, 10)
       : currentLesson.quiz;
   const baseForB =
     paperVariantNumber > 0
-      ? generateInfiniteLessonQuiz(currentLesson, allLessons, paperVariantNumber * 2, 10)
+      ? generateInfiniteLessonQuiz(currentLesson, topicLessons, paperVariantNumber * 2, 10)
       : currentLesson.quiz;
   const questionsB = [...baseForB].reverse().map((q, idx) => {
     const len = q.options.length;
@@ -271,12 +275,12 @@ export const ExamTestPaperGenerator: React.FC<ExamTestPaperGeneratorProps> = ({
               <select aria-label="Урок за контролната"
                 value={currentLesson.id}
                 onChange={(e) => {
-                  const target = allLessons.find(l => l.id === e.target.value);
+                  const target = lessons.find(l => l.id === e.target.value);
                   if (target) onSelectLesson(target);
                 }}
                 className="bg-white text-slate-800 text-xs px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-blue-600 max-w-[220px]"
               >
-                {allLessons.map(l => (
+                {lessons.map(l => (
                   <option key={l.id} value={l.id}>
                     {l.subject} - {l.title}
                   </option>

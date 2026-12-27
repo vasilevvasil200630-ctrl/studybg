@@ -27,10 +27,10 @@ import {
   mailingService,
   maskEmail
 } from '../services/mailingService';
-import type { LessonData } from '../types';
+import type { LessonMeta } from '../types';
 
 export interface ParentPortalViewProps {
-  lessons: LessonData[];
+  lessons: LessonMeta[];
   onClose?: () => void;
 }
 

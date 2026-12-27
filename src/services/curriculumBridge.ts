@@ -1,4 +1,4 @@
-import type { LessonData } from '../types';
+import type { LessonMeta } from '../types';
 import type { UnsolvedMysteryItem, HeritageItem } from '../data/generalKnowledgeData';
 import type { HistoryTimelineEvent } from '../data/bulgarianHistoryTimeline';
 
@@ -92,8 +92,8 @@ const TIMELINE_YEAR_MAP: Record<number, string> = {
  */
 export function findLessonForMystery(
   mystery: UnsolvedMysteryItem,
-  lessons: LessonData[]
-): LessonData | undefined {
+  lessons: LessonMeta[]
+): LessonMeta | undefined {
   if (!lessons || lessons.length === 0) return undefined;
 
   // 1. Direct key override
@@ -132,8 +132,8 @@ export function findLessonForMystery(
  */
 export function findLessonForHeritageItem(
   item: HeritageItem,
-  lessons: LessonData[]
-): LessonData | undefined {
+  lessons: LessonMeta[]
+): LessonMeta | undefined {
   if (!lessons || lessons.length === 0) return undefined;
 
   const directLessonId = HERITAGE_LESSON_MAP[item.id];
@@ -161,8 +161,8 @@ export function findLessonForHeritageItem(
  */
 export function findLessonForTimelineEvent(
   event: HistoryTimelineEvent,
-  lessons: LessonData[]
-): LessonData | undefined {
+  lessons: LessonMeta[]
+): LessonMeta | undefined {
   if (!lessons || lessons.length === 0) return undefined;
 
   const eventYear = Number(event.year);

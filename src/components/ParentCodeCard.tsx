@@ -17,13 +17,13 @@ import {
 } from 'lucide-react';
 import { maskEmail, mailingService } from '../services/mailingService';
 import { parentPortalService } from '../services/parentPortalService';
-import type { LessonData } from '../types';
+import type { LessonMeta } from '../types';
 
 export interface ParentCodeCardProps {
   code?: string;
   isConnected?: boolean;
   parentEmail?: string | null;
-  lessons?: LessonData[];
+  lessons?: LessonMeta[];
   className?: string;
   onCodeRegenerated?: (newCode: string) => void;
   onConnectionChanged?: (connected: boolean, email: string | null) => void;

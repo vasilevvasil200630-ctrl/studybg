@@ -1,5 +1,5 @@
 import { toLessonGrade, type LessonData, type LessonSubject, type Flashcard, type QuizQuestion } from '../types';
-import { getCachedOrCoreLessons } from '../data/curriculumDatabase';
+import { CURRICULUM_LESSONS } from '../data/curriculumDatabase';
 
 /**
  * Създава урок от потребителски записки, като комбинира конспекта от записките
@@ -10,14 +10,14 @@ export function generateLessonFromInput(
   titleOrFileName: string,
   rawText: string,
   subjectHint: LessonSubject,
-  gradeHint = ''
+  gradeHint = '',
+  pool: readonly LessonData[] = CURRICULUM_LESSONS
 ): LessonData {
   const cleanTitle = titleOrFileName
     .replace(/\.(jpg|jpeg|png|heic|pdf|txt)$/i, '')
     .replace(/[-_]/g, ' ')
     .trim() || 'Записки от тетрадка';
 
-  const pool = getCachedOrCoreLessons();
   const subjectLessons = pool.filter((l) => l.subject === subjectHint);
   const candidateLessons = subjectLessons.length > 0 ? subjectLessons : pool;
 

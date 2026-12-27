@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, BookOpen, Clock, Play } from 'lucide-react';
-import type { LessonData } from '../types';
+import type { LessonCard, LessonMeta } from '../types';
 import type { AppNavTab } from './Navbar';
 import type { CultureSubTab } from './CultureHero';
 import { HomeSearch } from './HomeSearch';
@@ -11,8 +11,8 @@ import { errorBankService } from '../services/errorBankService';
 import { TOTAL_CURRICULUM_LESSONS_COUNT } from '../data/curriculumDatabase';
 
 interface HomeLandingViewProps {
-  lessons: LessonData[];
-  onSelectLesson?: (lesson: LessonData, targetTab?: AppNavTab) => void;
+  lessons: LessonCard[];
+  onSelectLesson?: (lesson: LessonMeta, targetTab?: AppNavTab) => void;
   onOpenLessonId?: (lessonId: string, targetTab?: AppNavTab) => void;
   onNavigateTab: (tab: AppNavTab) => void;
   onNavigateCultureTab?: (tab: CultureSubTab) => void;

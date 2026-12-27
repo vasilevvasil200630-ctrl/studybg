@@ -58,10 +58,12 @@ import { hasOAuthCallbackErrorInUrl } from './services/authService';
 
 import {
   CURRICULUM_LESSONS,
-  TOTAL_CURRICULUM_LESSONS_COUNT,
-  loadFullCurriculumLessons
+  TOTAL_CURRICULUM_LESSONS_COUNT
 } from './data/curriculumDatabase';
-import type { LessonData, QuizQuestion } from './types';
+import { isFullLesson, type LessonCard, type LessonData, type LessonMeta, type QuizQuestion } from './types';
+import { CORE_PACK, getLoadedLesson, loadLesson, loadLessonCards, loadSameTopicLessons, rememberLesson } from './data/lessonCatalog';
+import { toLessonCard } from './lib/lessonIndexCodec';
+import { useTopicLessons } from './lib/useLessons';
 import {
   Camera,
   ChevronRight,
@@ -78,7 +80,7 @@ const STUDY_TABS: AppNavTab[] = [
 
 // Изгледи, които показват или търсят във всички уроци
 const FULL_CURRICULUM_TABS: ReadonlySet<AppNavTab> = new Set<AppNavTab>([
-  'catalog', 'quiz', 'simulator', 'generator', 'practice', 'blitz', 'specialties', 'errorbank', 'oralexam', 'planner', 'program', 'scan'
+  'summary', 'flashcards', 'catalog', 'quiz', 'generator', 'practice', 'specialties', 'errorbank', 'oralexam', 'planner', 'program', 'scan'
 ]);
 
 function prefetchStudyTabChunk(tab: AppNavTab): void {
@@ -128,11 +130,8 @@ function defaultLesson(): LessonData {
   return forGrade(grade) ?? forGrade(12) ?? CURRICULUM_LESSONS[0];
 }
 
-/** Урокът на въпроса: вариантът по темата включва и въпроси от сродни уроци */
-function findQuestionLesson(q: QuizQuestion, current: LessonData, all: LessonData[]): LessonData {
-  const has = (l: LessonData) => l.quiz.some((x) => x.question === q.question);
-  return has(current) ? current : all.find(has) ?? current;
-}
+/** Базовите уроци — в списъка веднага, преди да пристигне пълният указател */
+const CORE_CARDS: LessonCard[] = CURRICULUM_LESSONS.map((l) => toLessonCard(l, CORE_PACK));
 
 function decodePath(path: string): string {
   try {
@@ -156,7 +155,7 @@ export function App() {
     initialRoute?.portal === 'culture' ? initialRoute.subTab : 'mysteries'
   );
 
-  const [lessons, setLessons] = useState<LessonData[]>(CURRICULUM_LESSONS);
+  const [lessons, setLessons] = useState<LessonCard[]>(CORE_CARDS);
   const [currentLesson, setCurrentLesson] = useState<LessonData>(
     () =>
       (initialRoute?.portal === 'study' && initialRoute.lessonId
@@ -180,8 +179,9 @@ export function App() {
   const showTopicNav = activeTab === 'summary' || activeTab === 'flashcards' || (activeTab === 'quiz' && !practiceQuestions);
   const [practiceRun, setPracticeRun] = useState(0);
 
-  const pendingLessonIdRef = useRef<string | null>(null);
-  const pendingTabRef = useRef<AppNavTab>('summary');
+  /** Номер на последното отваряне: по-старите, които още се свалят, се пренебрегват */
+  const openRunRef = useRef(0);
+  const [isLessonLoading, setIsLessonLoading] = useState(false);
   const [isOpeningLesson, setIsOpeningLesson] = useState(
     () => initialRoute?.portal === 'study' && !!initialRoute.lessonId && !CURRICULUM_LESSONS.some((l) => l.id === initialRoute.lessonId)
   );
@@ -189,8 +189,32 @@ export function App() {
   const [routeNotice, setRouteNotice] = useState<string | null>(null);
   // Избере ли ученикът друго, докато урокът се зарежда, не го връщаме насила
   const cancelPendingLesson = useCallback(() => {
-    pendingLessonIdRef.current = null;
+    openRunRef.current++;
+    setIsLessonLoading(false);
     setIsOpeningLesson(false);
+  }, []);
+  /** Сваля урока и чак тогава го отваря — никога друг вместо него */
+  const openWhenLoaded = useCallback((load: () => Promise<LessonData | undefined>, open: (lesson: LessonData) => void, onMissing?: () => void) => {
+    const run = ++openRunRef.current;
+    setIsLessonLoading(true);
+    const settle = (after: () => void) => {
+      if (run !== openRunRef.current) return;
+      setIsLessonLoading(false);
+      setIsOpeningLesson(false);
+      after();
+    };
+    load().then(
+      (lesson) => settle(() => {
+        if (lesson) {
+          setRouteNotice(null);
+          open(lesson);
+          return;
+        }
+        setRouteNotice('Този урок не съществува или е преместен. Потърси темата в каталога.');
+        onMissing?.();
+      }),
+      () => settle(() => setRouteNotice('Урокът не се зареди. Провери връзката с интернет и опитай отново.'))
+    );
   }, []);
 
   const curriculumHydratedRef = useRef(false);
@@ -198,7 +222,8 @@ export function App() {
   const [fullCurriculumRequested, setFullCurriculumRequested] = useState(false);
   const requestFullCurriculum = useCallback(() => setFullCurriculumRequested(true), []);
 
-  // Пълният каталог (~2 MB) се сваля САМО когато е реално нужен — не при всяко отваряне на началната
+  // Указателят на всички уроци се сваля само когато е нужен — не при всяко отваряне на началната.
+  // Съдържанието на урок се сваля отделно, при отварянето му (data/lessonCatalog.ts)
   const needsFullCurriculum =
     (portalMode === 'study' && FULL_CURRICULUM_TABS.has(activeTab)) ||
     isQuickLessonModalOpen ||
@@ -209,8 +234,8 @@ export function App() {
     if (curriculumHydratedRef.current || !needsFullCurriculum) return;
     let isMounted = true;
 
-    // ~1.5 MB данни: сваляме ги, когато браузърът е свободен, за да не се борят с първия рендер (LCP)
-    const load = () => loadFullCurriculumLessons()
+    // Сваляме го, когато браузърът е свободен, за да не се бори с първия рендер (LCP)
+    const load = () => loadLessonCards()
       .then((fullLessons) => {
         if (!isMounted) return;
         curriculumHydratedRef.current = true;
@@ -224,12 +249,7 @@ export function App() {
       })
       .catch((err: unknown) => {
         // Мрежова грешка/остарял chunk — следващото поискване опитва отново
-        console.warn('Full curriculum load failed:', err);
-        if (!isMounted) return;
-        if (pendingLessonIdRef.current) {
-          cancelPendingLesson();
-          setRouteNotice('Урокът не се зареди — провери връзката с интернет и презареди страницата.');
-        }
+        console.warn('Lesson index load failed:', err);
       });
 
     const idle = typeof window.requestIdleCallback === 'function'
@@ -242,7 +262,7 @@ export function App() {
       if (idle !== null) window.cancelIdleCallback(idle);
       if (timer !== null) window.clearTimeout(timer);
     };
-  }, [needsFullCurriculum, cancelPendingLesson]);
+  }, [needsFullCurriculum]);
 
   // Dynamic document.title synchronization for SEO, accessibility, and multi-tab clarity
   useEffect(() => {
@@ -381,6 +401,7 @@ export function App() {
     window.addEventListener('studybg:local-data-mutated', onMutated);
     return () => window.removeEventListener('studybg:local-data-mutated', onMutated);
   }, []);
+  const topicLessons = useTopicLessons(currentLesson, portalMode === 'study' && (activeTab === 'quiz' || activeTab === 'generator'));
   const unresolvedErrorCount = errorBankService.getUnresolvedCount();
 
   const handleSelectPortalMode = (mode: 'study' | 'culture') => {
@@ -438,7 +459,17 @@ export function App() {
     else setIsFormulaModalOpen(true);
   };
 
-  const handleLessonSelected = (lesson: LessonData, preferredTab: AppNavTab = 'summary') => {
+  const handleLessonSelected = (lesson: LessonMeta, preferredTab: AppNavTab = 'summary') => {
+    const ready = isFullLesson(lesson) ? lesson : getLoadedLesson(lesson.id);
+    if (ready) {
+      showLesson(ready, preferredTab);
+      return;
+    }
+    prefetchStudyTabChunk(preferredTab);
+    openWhenLoaded(() => loadLesson(lesson.id), (full) => showLesson(full, preferredTab));
+  };
+
+  const showLesson = (lesson: LessonData, preferredTab: AppNavTab) => {
     cancelPendingLesson();
     rememberLastLesson(lesson);
     prefetchStudyTabChunk(preferredTab);
@@ -458,36 +489,29 @@ export function App() {
     el?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // Отваря урок по id и когато каталогът още не е зареден: натискането се запомня,
-  // а урокът се отваря веднага щом пристигне (никога друг вместо него)
+  // Отваря урок по id и когато указателят още не е зареден
   const openLessonById = (lessonId: string, targetTab: AppNavTab = 'summary') => {
-    const found = lessons.find((l) => l.id === lessonId);
-    if (found) {
-      handleLessonSelected(found, targetTab);
-      return;
-    }
-    if (curriculumHydratedRef.current) {
-      setRouteNotice('Този урок не съществува или е преместен. Потърси темата в каталога.');
-      return;
-    }
-    pendingLessonIdRef.current = lessonId;
-    pendingTabRef.current = targetTab;
-    setIsOpeningLesson(true);
-    setPortalMode('study');
-    setActiveTab('catalog');
-    pushRoute(
-      targetTab === 'summary'
-        ? { portal: 'study', tab: 'summary', lessonId }
-        : { portal: 'study', tab: targetTab }
-    );
-    window.scrollTo({ top: 0 });
+    const ready = getLoadedLesson(lessonId);
+    if (ready) showLesson(ready, targetTab);
+    else openWhenLoaded(() => loadLesson(lessonId), (full) => showLesson(full, targetTab));
   };
+
+  // Урок, сглобен от базов урок (подтема, специалност, предмет от матрицата)
+  const openTailoredLesson = (
+    baseId: string,
+    build: (base: LessonData, topicLessons: LessonData[]) => LessonData,
+    targetTab: AppNavTab
+  ) =>
+    openWhenLoaded(
+      async () => {
+        const base = await loadLesson(baseId);
+        return base && build(base, [base, ...(await loadSameTopicLessons(base))]);
+      },
+      (tailored) => showLesson(tailored, targetTab)
+    );
 
   // Path routing: /simulator, /lesson/<id>, /culture/<sub> + бутоните Назад/Напред.
   // Старите /#tab линкове се превръщат в чист адрес с replaceState.
-  const lessonsRef = useRef(lessons);
-  lessonsRef.current = lessons;
-
   useEffect(() => {
     const applyLocation = (initial: boolean) => {
       const { route, fromLegacyHash } = parseLocation(window.location.pathname, window.location.hash, STUDY_TABS);
@@ -509,18 +533,27 @@ export function App() {
         setCultureSubTab(route.subTab);
       } else if (route.lessonId) {
         setPortalMode('study');
-        const lesson = lessonsRef.current.find((l) => l.id === route.lessonId);
-        if (lesson) {
-          pendingLessonIdRef.current = null;
+        const lessonId = route.lessonId;
+        const show = (lesson: LessonData) => {
+          setPracticeQuestions(null);
           setCurrentLesson(lesson);
+          rememberLastLesson(lesson);
           setActiveTab('summary');
+        };
+        const lesson = getLoadedLesson(lessonId);
+        if (lesson) {
+          cancelPendingLesson();
+          show(lesson);
         } else {
-          // Урокът още не е зареден: каталогът пуска пълното зареждане, после го отваряме
-          pendingLessonIdRef.current = route.lessonId;
           setIsOpeningLesson(true);
           setActiveTab('catalog');
+          // Няма такъв урок — оставаме в каталога с чист адрес
+          openWhenLoaded(() => loadLesson(lessonId), show, () =>
+            window.history.replaceState(null, '', routeToPath({ portal: 'study', tab: 'catalog' }))
+          );
         }
       } else {
+        cancelPendingLesson();
         setPortalMode('study');
         setActiveTab(route.tab);
         prefetchStudyTabChunk(route.tab);
@@ -544,29 +577,7 @@ export function App() {
       window.removeEventListener('popstate', onNavigate);
       window.removeEventListener('hashchange', onNavigate);
     };
-  }, []);
-
-  // Отложено отваряне на /lesson/<id>, когато пълният каталог се зареди
-  useEffect(() => {
-    const pendingId = pendingLessonIdRef.current;
-    if (!pendingId) return;
-    const lesson = lessons.find((l) => l.id === pendingId);
-    if (lesson) {
-      pendingLessonIdRef.current = null;
-      setIsOpeningLesson(false);
-      setPracticeQuestions(null);
-      setCurrentLesson(lesson);
-      rememberLastLesson(lesson);
-      setActiveTab(pendingTabRef.current);
-      pendingTabRef.current = 'summary';
-    } else if (curriculumHydratedRef.current) {
-      // Няма такъв урок — оставаме в каталога с чист адрес
-      pendingLessonIdRef.current = null;
-      setIsOpeningLesson(false);
-      setRouteNotice('Този урок не съществува или е преместен. Потърси темата в каталога.');
-      window.history.replaceState(null, '', routeToPath({ portal: 'study', tab: 'catalog' }));
-    }
-  }, [lessons]);
+  }, [cancelPendingLesson, openWhenLoaded]);
 
   // Global Ctrl+K / Cmd+K shortcut to open Quick Lesson Switcher from anywhere
   useEffect(() => {
@@ -582,7 +593,8 @@ export function App() {
 
   const handleScanCompleted = (newLesson: LessonData) => {
     if (!lessons.some(l => l.id === newLesson.id)) {
-      setLessons(prev => [newLesson, ...prev]);
+      rememberLesson(newLesson);
+      setLessons(prev => [toLessonCard(newLesson), ...prev]);
     }
     setCurrentLesson(newLesson);
     setIsScanModalOpen(false);
@@ -606,7 +618,11 @@ export function App() {
   };
 
   const handleRecordError = (q: QuizQuestion, chosenIndex: number) => {
-    const source = lessons.find((l) => l.id === q.sourceLessonId) ?? findQuestionLesson(q, currentLesson, lessons);
+    // Вариантът по темата включва и въпроси от другите уроци по същата тема
+    const source =
+      lessons.find((l) => l.id === q.sourceLessonId) ??
+      topicLessons.find((l) => l.quiz.some((x) => x.question === q.question)) ??
+      currentLesson;
     errorBankService.recordQuizError(q, source, chosenIndex);
   };
 
@@ -621,6 +637,12 @@ export function App() {
     <div className="min-h-screen text-slate-900 font-sans">
       {/* Известие при прекъсната връзка или нова версия */}
       <OfflineStatusBanner />
+
+      {isLessonLoading && !isOpeningLesson && (
+        <div role="status" className="fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-center text-sm font-semibold text-white shadow-lg">
+          Урокът се зарежда…
+        </div>
+      )}
 
       {routeNotice && (
         <div role="alert" className="flex items-center justify-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
@@ -807,7 +829,8 @@ export function App() {
                     {activeTab === 'specialties' && (
                       <SchoolsSpecialtiesHub
                         allLessons={lessons}
-                        onSelectLesson={(l, targetTab: AppNavTab = 'summary') => handleLessonSelected(l, targetTab)}
+                        onOpenLessonId={openLessonById}
+                        onOpenTailored={openTailoredLesson}
                       />
                     )}
 
@@ -858,7 +881,7 @@ export function App() {
                         questions={practiceQuestions || currentLesson.quiz}
                         isPractice={practiceQuestions !== null}
                         currentLesson={currentLesson}
-                        allLessons={lessons}
+                        allLessons={topicLessons}
                         onReviewFlashcards={() => handleNavigateStudyTab('flashcards')}
                         onNavigateTab={handleNavigateStudyTab}
                         onRecordError={handleRecordError}
@@ -887,7 +910,8 @@ export function App() {
                     {activeTab === 'generator' && (
                       <ExamTestPaperGenerator
                         currentLesson={currentLesson}
-                        allLessons={lessons}
+                        lessons={lessons}
+                        topicLessons={topicLessons}
                         onSelectLesson={(l, targetTab: AppNavTab = 'summary') => handleLessonSelected(l, targetTab)}
                         onNavigateTab={handleNavigateStudyTab}
                       />
@@ -906,6 +930,7 @@ export function App() {
                           lessons={lessons}
                           currentLessonId={currentLesson.id}
                           onSelectLesson={(l, targetTab: AppNavTab = 'summary') => handleLessonSelected(l, targetTab)}
+                          onOpenTailored={openTailoredLesson}
                           onStartFilteredQuiz={handleStartCustomQuizFromErrors}
                           onAddNewScan={() => setIsScanModalOpen(true)}
                         />
@@ -942,7 +967,7 @@ export function App() {
                       <OralExamSimulatorLab
                         lessons={lessons}
                         currentLesson={currentLesson}
-                        onSelectLesson={(l) => setCurrentLesson(l)}
+                        onSelectLesson={(l) => openWhenLoaded(() => loadLesson(l.id), setCurrentLesson)}
                       />
                     )}
 

@@ -1,7 +1,8 @@
 import { BULGARIAN_CURRICULUM_TREE, type CurriculumSubDomain, type CurriculumDomain } from '../data/bulgarianCurriculumTree';
 import type { LessonData, LessonSubject } from '../types';
 import { generateLessonFromInput } from './aiGenerator';
-import { getCachedOrCoreLessons } from '../data/curriculumDatabase';
+import { CURRICULUM_LESSONS } from '../data/curriculumDatabase';
+import { loadLesson, loadLessonCards } from '../data/lessonCatalog';
 
 export interface NotebookDiagnosis {
   isMatched: boolean;
@@ -96,9 +97,9 @@ export const SUBDOMAIN_LESSON_MAP: Record<string, string> = {
   'voc-tour-sub1': 'eng-hospitality-tourism-design-dippk'
 };
 
-export function classifyAndDiagnoseNotebook(inputText: string, fileName = ''): NotebookDiagnosis {
+export async function classifyAndDiagnoseNotebook(inputText: string, fileName = ''): Promise<NotebookDiagnosis> {
   const combined = `${fileName} ${inputText}`.toLowerCase().trim();
-  const activeLessonsPool = getCachedOrCoreLessons();
+  const cards = await loadLessonCards();
   
   if (!combined || combined.length < 3) {
     return {
@@ -113,7 +114,7 @@ export function classifyAndDiagnoseNotebook(inputText: string, fileName = ''): N
       missingCrucialPoints: ['Моля въведете текст от вашите записки или изберете тема от каталога.'],
       detectedTraps: [],
       teacherAdvice: 'За да извършим точен одит, са необходими ключови понятия или заглавие на урок.',
-      lessonData: activeLessonsPool[0]
+      lessonData: CURRICULUM_LESSONS[0]
     };
   }
 
@@ -161,9 +162,10 @@ export function classifyAndDiagnoseNotebook(inputText: string, fileName = ''): N
     }
   }
 
-  // 2. If no strong match in tree, search full activeLessonsPool database directly
+  // 2. If no strong match in tree, search all lesson titles directly
   if (!bestMatch || bestMatch.score < 2) {
-    for (const lesson of activeLessonsPool) {
+    let lessonMatch: { id: string; score: number; matched: string[] } | null = null;
+    for (const lesson of cards) {
       let lessonScore = 0;
       const matched: string[] = [];
       const titleClean = lesson.title.toLowerCase();
@@ -183,23 +185,27 @@ export function classifyAndDiagnoseNotebook(inputText: string, fileName = ''): N
         matched.push(lesson.subject);
       }
 
-      if (lessonScore >= 3 && (!bestMatch || lessonScore > bestMatch.score)) {
-        bestMatch = {
-          subject: lesson.subject,
-          grade: lesson.grade,
-          domain: { id: lesson.id, name: lesson.subject, subDomains: [] },
-          subDomain: {
-            id: lesson.id,
-            name: lesson.title,
-            keywords: matched,
-            gradeRequirement6: lesson.notebookChecklist?.map(c => c.requirement) || lesson.summary.keyPoints,
-            commonPitfalls: lesson.summary.commonTraps,
-            advice: lesson.summary.examGoldenRule
-          },
-          score: lessonScore,
-          matchedKeywords: matched
-        };
+      if (lessonScore >= 3 && lessonScore > (lessonMatch?.score ?? bestMatch?.score ?? 0)) {
+        lessonMatch = { id: lesson.id, score: lessonScore, matched };
       }
+    }
+    const lesson = lessonMatch && (await loadLesson(lessonMatch.id));
+    if (lessonMatch && lesson) {
+      bestMatch = {
+        subject: lesson.subject,
+        grade: lesson.grade,
+        domain: { id: lesson.id, name: lesson.subject, subDomains: [] },
+        subDomain: {
+          id: lesson.id,
+          name: lesson.title,
+          keywords: lessonMatch.matched,
+          gradeRequirement6: lesson.notebookChecklist?.map(c => c.requirement) || lesson.summary.keyPoints,
+          commonPitfalls: lesson.summary.commonTraps,
+          advice: lesson.summary.examGoldenRule
+        },
+        score: lessonMatch.score,
+        matchedKeywords: lessonMatch.matched
+      };
     }
   }
 
@@ -217,7 +223,7 @@ export function classifyAndDiagnoseNotebook(inputText: string, fileName = ''): N
       missingCrucialPoints: ['Не са открити съвпадения с държавните образователни стандарти на МОН в предоставения текст.'],
       detectedTraps: ['Въведете конкретни термини, формули или исторически личности от учебника.'],
       teacherAdvice: 'Препоръчва се да изберете конкретен предмет и тема от каталога на МОН за провеждане на структуриран одит.',
-      lessonData: activeLessonsPool[0]
+      lessonData: CURRICULUM_LESSONS[0]
     };
   }
 
@@ -248,9 +254,9 @@ export function classifyAndDiagnoseNotebook(inputText: string, fileName = ''): N
   const mappedLessonId = SUBDOMAIN_LESSON_MAP[matched.subDomain.id] || matched.subDomain.id;
   const subNameLower = matched.subDomain.name.toLowerCase();
   const exact =
-    activeLessonsPool.find((l) => l.id === mappedLessonId) ||
-    activeLessonsPool.find((l) => l.id === matched.subDomain.id) ||
-    activeLessonsPool.find((l) => {
+    cards.find((l) => l.id === mappedLessonId) ||
+    cards.find((l) => l.id === matched.subDomain.id) ||
+    cards.find((l) => {
       const t = l.title.toLowerCase();
       return t.includes(subNameLower) || (t.length >= 12 && subNameLower.includes(t));
     });
@@ -259,19 +265,19 @@ export function classifyAndDiagnoseNotebook(inputText: string, fileName = ''): N
   const targetGrade = gradeNum(matched.grade);
   const closest = exact
     ? undefined
-    : activeLessonsPool
+    : cards
         .filter((l) => l.subject === matched.subject)
         .map((l) => {
-          const haystack = `${l.title} ${l.summary.overview} ${l.summary.keyPoints.join(' ')}`.toLowerCase();
+          const haystack = `${l.title} ${l.overview}`.toLowerCase();
           const kwHits = matched.subDomain.keywords.filter((kw) => kw.length >= 4 && haystack.includes(kw.toLowerCase())).length;
           const gradeGap = targetGrade && gradeNum(l.grade) ? Math.abs(gradeNum(l.grade) - targetGrade) : 3;
           return { l, score: kwHits * 3 - gradeGap };
         })
         .sort((a, b) => b.score - a.score)[0]?.l;
 
+  const nearest = exact ?? closest;
   const lessonData =
-    exact ||
-    closest ||
+    (nearest && (await loadLesson(nearest.id))) ||
     generateLessonFromInput(matched.subDomain.name, inputText, matched.subject, matched.grade);
 
   return {

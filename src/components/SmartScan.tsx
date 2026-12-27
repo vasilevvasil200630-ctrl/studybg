@@ -21,7 +21,8 @@ import {
   Zap,
   Award
 } from 'lucide-react';
-import type { LessonData } from '../types';
+import type { LessonData, LessonMeta } from '../types';
+import { loadLesson } from '../data/lessonCatalog';
 import { classifyAndDiagnoseNotebook, type NotebookDiagnosis } from '../services/curriculumClassifier';
 import {
   extractNotebookTextWithGemini,
@@ -37,7 +38,7 @@ import {
 interface SmartScanProps {
   onScanComplete: (lesson: LessonData, diagnosis?: NotebookDiagnosis) => void;
   onClose?: () => void;
-  sampleLessons: LessonData[];
+  sampleLessons: LessonMeta[];
 }
 
 const PRESET_TEMPLATES = [
@@ -134,13 +135,13 @@ export const SmartScan: React.FC<SmartScanProps> = ({ onScanComplete, onClose, s
     }
   };
 
-  const processText = (textToAnalyze: string, filename: string, lessonFallback?: LessonData) => {
+  const processText = async (textToAnalyze: string, filename: string, lessonFallback?: LessonData) => {
     setUnmatchedError(null);
     setIsScanning(true);
     setScanStep('Съпоставка с държавните образователни стандарти на МОН...');
 
     try {
-      const diagnosis = classifyAndDiagnoseNotebook(textToAnalyze, filename);
+      const diagnosis = await classifyAndDiagnoseNotebook(textToAnalyze, filename);
       setIsScanning(false);
 
       if (diagnosis.isMatched || lessonFallback) {
@@ -199,7 +200,7 @@ export const SmartScan: React.FC<SmartScanProps> = ({ onScanComplete, onClose, s
 
   const handleConfirmOcrAndDiagnose = () => {
     if (!ocrReviewText) return;
-    processText(ocrReviewText, ocrFileName || 'Разчетен текст от снимка');
+    void processText(ocrReviewText, ocrFileName || 'Разчетен текст от снимка');
     setOcrReviewText(null);
   };
 
@@ -257,7 +258,14 @@ export const SmartScan: React.FC<SmartScanProps> = ({ onScanComplete, onClose, s
     if (!customText.trim()) return;
 
     const fullContent = `${customTitle} ${customSubject}\n${customText}`;
-    processText(fullContent, customTitle || 'Въведени записки');
+    void processText(fullContent, customTitle || 'Въведени записки');
+  };
+
+  const handleSample = (id: string) => {
+    setUnmatchedError(null);
+    loadLesson(id)
+      .then((l) => l && processText(`${l.summary.overview} ${l.originalNoteExcerpt || ''}`, l.title, l))
+      .catch(() => setUnmatchedError('Образецът не се зареди. Провери връзката с интернет и опитай отново.'));
   };
 
   const featuredSamples = sampleLessons.slice(0, 8);
@@ -782,7 +790,7 @@ export const SmartScan: React.FC<SmartScanProps> = ({ onScanComplete, onClose, s
             {featuredSamples.map((sample) => (
               <button
                 key={sample.id}
-                onClick={() => processText(sample.summary.overview + ' ' + (sample.originalNoteExcerpt || ''), sample.title, sample)}
+                onClick={() => handleSample(sample.id)}
                 className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-blue-300 text-left transition-all shadow-2xs group hover:shadow-sm"
               >
                 <div className="p-2.5 rounded-lg bg-white border border-slate-200 text-blue-600 group-hover:bg-blue-50 transition-all flex-shrink-0">

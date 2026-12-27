@@ -1,4 +1,4 @@
-import type { LessonData, LessonSubject } from '../types';
+import type { LessonMeta, LessonSubject } from '../types';
 import { lessonPlace } from './lessonOrder';
 import { MON_TOPIC_HIERARCHY, type MonTopicHierarchyEntry } from '../data/monCurriculum/topicHierarchy';
 
@@ -202,7 +202,7 @@ export interface LessonAcademicMetadata {
   competencies: string[];
 }
 
-export function resolveMonHierarchy(lesson: LessonData): MonTopicHierarchyEntry | null {
+export function resolveMonHierarchy(lesson: LessonMeta): MonTopicHierarchyEntry | null {
   if (!lesson.monTopicIds || lesson.monTopicIds.length === 0) return null;
   // Избираме най-конкретната (листова) подтема от списъка на урока
   for (let i = lesson.monTopicIds.length - 1; i >= 0; i--) {
@@ -213,12 +213,12 @@ export function resolveMonHierarchy(lesson: LessonData): MonTopicHierarchyEntry 
 }
 
 /** Урок по програма извън каталога за 8.–12. клас (5.–7. клас, френски, испански…): мястото идва от общия ред */
-function plannedPlace(lesson: LessonData) {
+function plannedPlace(lesson: LessonMeta) {
   const place = lessonPlace(lesson.id);
   return place && place.section < 2 ? place : null;
 }
 
-export function inferLessonPreparationSection(lesson: LessonData): Exclude<PreparationSectionId, 'all'> {
+export function inferLessonPreparationSection(lesson: LessonMeta): Exclude<PreparationSectionId, 'all'> {
   const monEntry = resolveMonHierarchy(lesson);
   if (monEntry && (monEntry.sectionId === 'section-a' || monEntry.sectionId === 'section-b' || monEntry.sectionId === 'section-c')) {
     return monEntry.sectionId;
@@ -251,7 +251,7 @@ export function inferLessonPreparationSection(lesson: LessonData): Exclude<Prepa
   return 'section-a';
 }
 
-export function extractThematicDomain(lesson: LessonData): string {
+export function extractThematicDomain(lesson: LessonMeta): string {
   const monEntry = resolveMonHierarchy(lesson);
   if (monEntry) {
     return monEntry.domainTitle;
@@ -300,7 +300,7 @@ export function extractThematicDomain(lesson: LessonData): string {
   return '8.–9. клас — Надграждащи синтези за Първи гимназиален етап (ООП)';
 }
 
-function computeDomainOrder(lesson: LessonData, monEntry: MonTopicHierarchyEntry | null, sectionId: Exclude<PreparationSectionId, 'all'>): number {
+function computeDomainOrder(lesson: LessonMeta, monEntry: MonTopicHierarchyEntry | null, sectionId: Exclude<PreparationSectionId, 'all'>): number {
   if (monEntry) return monEntry.order;
   if (sectionId === 'section-c') return 310;
   if (lesson.grade.startsWith('5.')) return 50;
@@ -331,7 +331,7 @@ export function parseGradeNumbersFromLabel(gradeLabel: string): number[] {
   return [];
 }
 
-export function matchesLessonGradeFilter(lesson: LessonData, selectedGrade: string): boolean {
+export function matchesLessonGradeFilter(lesson: LessonMeta, selectedGrade: string): boolean {
   if (!selectedGrade || selectedGrade === 'Всички класове') return true;
   if (lesson.grade === selectedGrade) return true;
 
@@ -348,7 +348,7 @@ export function matchesLessonGradeFilter(lesson: LessonData, selectedGrade: stri
   return lessonGrades.includes(targetGrade);
 }
 
-export function matchesLessonExamFilter(lesson: LessonData, selectedExamType: string): boolean {
+export function matchesLessonExamFilter(lesson: LessonMeta, selectedExamType: string): boolean {
   if (!selectedExamType || selectedExamType === 'Всички изпити' || selectedExamType === 'Всички формати') {
     return true;
   }
@@ -390,7 +390,7 @@ export function matchesLessonExamFilter(lesson: LessonData, selectedExamType: st
   return lesson.examType === selectedExamType;
 }
 
-export function matchesHighSchoolProfile(lesson: LessonData, profileId: HighSchoolProfileFilterId): boolean {
+export function matchesHighSchoolProfile(lesson: LessonMeta, profileId: HighSchoolProfileFilterId): boolean {
   if (profileId === 'all') return true;
   const descriptor = HIGH_SCHOOL_PROFILE_FILTERS.find((p) => p.id === profileId);
   if (!descriptor) return true;
@@ -405,7 +405,7 @@ export function matchesHighSchoolProfile(lesson: LessonData, profileId: HighScho
   return descriptor.coreSubjects.includes(lesson.subject);
 }
 
-export function getLessonAcademicMetadata(lesson: LessonData): LessonAcademicMetadata {
+export function getLessonAcademicMetadata(lesson: LessonMeta): LessonAcademicMetadata {
   const monEntry = resolveMonHierarchy(lesson);
   const sectionId = inferLessonPreparationSection(lesson);
   const grades = [...(monEntry?.grades ?? plannedPlace(lesson)?.grades ?? parseGradeNumbersFromLabel(lesson.grade))];

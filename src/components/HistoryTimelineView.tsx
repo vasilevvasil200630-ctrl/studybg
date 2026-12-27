@@ -3,12 +3,12 @@ import { Clock, ShieldAlert, Award, MapPin, User, ChevronRight, GraduationCap, Z
 import { BULGARIAN_HISTORY_TIMELINE } from '../data/bulgarianHistoryTimeline';
 import { ExamBridgeCard } from './ExamBridgeCard';
 import { findLessonForTimelineEvent } from '../services/curriculumBridge';
-import type { LessonData } from '../types';
+import type { LessonMeta } from '../types';
 import type { AppNavTab } from './Navbar';
 
 interface HistoryTimelineViewProps {
-  lessons?: LessonData[];
-  onSelectLesson?: (lesson: LessonData, preferredTab?: AppNavTab) => void;
+  lessons?: LessonMeta[];
+  onSelectLesson?: (lesson: LessonMeta, preferredTab?: AppNavTab) => void;
   onNavigateTab?: (tab: AppNavTab) => void;
   onSwitchToStudy?: () => void;
 }

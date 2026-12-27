@@ -14,13 +14,15 @@ import {
   ListTree,
   Award
 } from 'lucide-react';
-import type { LessonData, GradeLevel, SubjectName, QuizQuestion } from '../types';
+import type { LessonData, LessonCard, LessonMeta, GradeLevel, SubjectName, QuizQuestion } from '../types';
 import type { AppNavTab } from './Navbar';
 import { GRADES_LIST, SUBJECTS_LIST } from '../data/curriculumDatabase';
 import { MaturaPlusBridgeBanner } from './MaturaPlusBridgeBanner';
 import { RichText } from './RichText';
 import { studyProgressService } from '../services/studyProgressService';
 import { BULGARIAN_CURRICULUM_TREE } from '../data/bulgarianCurriculumTree';
+import { loadLessons } from '../data/lessonCatalog';
+import { useLessonSearch } from '../lib/useLessons';
 import { SUBDOMAIN_LESSON_MAP } from '../services/curriculumClassifier';
 import { buildTailoredSubDomainLesson } from '../services/infiniteQuizGenerator';
 import {
@@ -36,9 +38,11 @@ import {
 } from '../lib/curriculumStructure';
 
 interface SubjectCatalogProps {
-  lessons: LessonData[];
+  lessons: LessonCard[];
   currentLessonId: string;
-  onSelectLesson: (lesson: LessonData, targetTab?: AppNavTab) => void;
+  onSelectLesson: (lesson: LessonMeta, targetTab?: AppNavTab) => void;
+  /** Сваля урока `baseId` и отваря урока, който `build` сглобява от него и от уроците по същата тема */
+  onOpenTailored: (baseId: string, build: (base: LessonData, topicLessons: LessonData[]) => LessonData, targetTab: AppNavTab) => void;
   onStartFilteredQuiz?: (questions: QuizQuestion[]) => void;
   onAddNewScan: () => void;
 }
@@ -108,6 +112,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
   lessons,
   currentLessonId,
   onSelectLesson,
+  onOpenTailored,
   onStartFilteredQuiz,
 }) => {
   const [selectedGrade, setSelectedGrade] = useState<GradeLevel>('Всички класове');
@@ -143,8 +148,8 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
     profileCounts,
     totalMasteredInCatalog,
   } = useMemo(() => {
-    const byId = new Map<string, LessonData>();
-    const firstBySubj = new Map<string, LessonData>();
+    const byId = new Map<string, LessonCard>();
+    const firstBySubj = new Map<string, LessonCard>();
     const exCounts = new Map<string, number>();
     const subjCounts = new Map<string, number>();
     const secCounts = new Map<PreparationSectionId, number>();
@@ -208,9 +213,9 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
     selectedGrade.includes('7.') ||
     selectedExamType === 'НВО (7. клас)';
 
+  const foundLessons = useLessonSearch(lessons, searchQuery);
   const filteredLessons = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    return lessons.filter((lesson) => {
+    return foundLessons.filter((lesson) => {
       if (!matchesLessonGradeFilter(lesson, selectedGrade)) return false;
       if (!matchesHighSchoolProfile(lesson, selectedProfile)) return false;
       if (selectedPrepSection !== 'all' && inferLessonPreparationSection(lesson) !== selectedPrepSection) {
@@ -223,16 +228,10 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
         if (masteryFilter === 'mastered' && !isMastered) return false;
         if (masteryFilter === 'unmastered' && isMastered) return false;
       }
-      if (!q) return true;
-      return (
-        lesson.title.toLowerCase().includes(q) ||
-        lesson.subject.toLowerCase().includes(q) ||
-        lesson.summary.overview.toLowerCase().includes(q) ||
-        lesson.summary.keyPoints.some((kp) => kp.toLowerCase().includes(q))
-      );
+      return true;
     });
   }, [
-    lessons,
+    foundLessons,
     selectedGrade,
     selectedProfile,
     selectedPrepSection,
@@ -240,14 +239,13 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
     selectedExamType,
     masteryFilter,
     masteredSet,
-    searchQuery,
   ]);
 
   // Hierarchical grouping for Structured View: Stage -> Subject -> Thematic Domain -> Lessons
   const structuredHierarchy = useMemo(() => {
     const stageMap = new Map<
       'stage-1' | 'stage-2' | 'stage-vocation' | 'junior',
-      Map<string, Map<string, { lesson: LessonData; meta: ReturnType<typeof getLessonAcademicMetadata> }[]>>
+      Map<string, Map<string, { lesson: LessonCard; meta: ReturnType<typeof getLessonAcademicMetadata> }[]>>
     >();
 
     for (const st of STAGE_ORDER) {
@@ -364,12 +362,41 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
   }, [selectedSubject, selectedProfile, activeProfileDescriptor, selectedGrade, searchQuery]);
 
   const quizSampleCount = useMemo(
-    () => Math.min(12, filteredLessons.reduce((acc, l) => acc + l.quiz.length, 0)),
+    () => Math.min(12, filteredLessons.reduce((acc, l) => acc + l.quizCount, 0)),
     [filteredLessons]
   );
 
+  const [mixedQuiz, setMixedQuiz] = useState<'idle' | 'loading' | 'failed'>('idle');
+  // Въпросите се избират по броя им в указателя; после се свалят само техните уроци
+  const handleMixedQuiz = async () => {
+    if (!onStartFilteredQuiz) return;
+    const pool = filteredLessons.flatMap((l) => Array.from({ length: l.quizCount }, (_, at) => ({ id: l.id, at })));
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const slots = pool.slice(0, 12);
+    setMixedQuiz('loading');
+    try {
+      const byId = new Map((await loadLessons([...new Set(slots.map((s) => s.id))])).map((l) => [l.id, l]));
+      const picked = slots.flatMap((s) => {
+        const q = byId.get(s.id)?.quiz[s.at];
+        return q ? [{ ...q, sourceLessonId: s.id }] : [];
+      });
+      setMixedQuiz('idle');
+      if (picked.length > 0) onStartFilteredQuiz(picked);
+    } catch {
+      setMixedQuiz('failed');
+    }
+  };
+
   return (
     <div className="p-5 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs mb-12">
+      {mixedQuiz === 'failed' && (
+        <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Въпросите не се заредиха. Провери връзката с интернет и опитай отново.
+        </p>
+      )}
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
@@ -669,26 +696,13 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
             {onStartFilteredQuiz && filteredLessons.length > 0 && (
               <button
                 type="button"
-                onClick={() => {
-                  const pool = filteredLessons.flatMap((l) => l.quiz.map((q) => ({ ...q, sourceLessonId: l.id })));
-                  const shuffled = [...pool];
-                  for (let i = shuffled.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-                  }
-                  const picked = shuffled.slice(0, Math.min(12, shuffled.length)).map((q, idx) => ({
-                    ...q,
-                    id: idx + 1,
-                  }));
-                  if (picked.length > 0) {
-                    onStartFilteredQuiz(picked);
-                  }
-                }}
+                onClick={() => void handleMixedQuiz()}
+                disabled={mixedQuiz === 'loading'}
                 className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-1 rounded-full shadow-2xs transition-colors cursor-pointer"
                 title="Генерирай сборен тест от показаните в момента теми"
               >
-                <Zap className="w-3 h-3" />
-                <span>Генерирай сборен тест ({quizSampleCount} въпроса)</span>
+                <Zap className="w-3 h-3" aria-hidden="true" />
+                <span>{mixedQuiz === 'loading' ? 'Тестът се съставя…' : `Генерирай сборен тест (${quizSampleCount} въпроса)`}</span>
               </button>
             )}
           </div>
@@ -798,15 +812,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
                       type="button"
                       onClick={() => {
                         if (!baseLesson) return;
-                        const tailored = buildTailoredSubDomainLesson(
-                          tree.subject,
-                          g.grade,
-                          dom.name,
-                          sub,
-                          baseLesson,
-                          lessons
-                        );
-                        onSelectLesson(tailored, 'summary');
+                        onOpenTailored(baseLesson.id, (base, topic) => buildTailoredSubDomainLesson(tree.subject, g.grade, dom.name, sub, base, topic), 'summary');
                       }}
                       className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 text-[11px] font-bold transition-colors cursor-pointer"
                     >
@@ -817,15 +823,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
                       type="button"
                       onClick={() => {
                         if (!baseLesson) return;
-                        const tailored = buildTailoredSubDomainLesson(
-                          tree.subject,
-                          g.grade,
-                          dom.name,
-                          sub,
-                          baseLesson,
-                          lessons
-                        );
-                        onSelectLesson(tailored, 'quiz');
+                        onOpenTailored(baseLesson.id, (base, topic) => buildTailoredSubDomainLesson(tree.subject, g.grade, dom.name, sub, base, topic), 'quiz');
                       }}
                       className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition-colors cursor-pointer shadow-2xs"
                     >
@@ -964,7 +962,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
                                           )}
                                         </div>
                                         <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                                          <RichText text={lesson.summary.overview} />
+                                          <RichText text={lesson.overview} />
                                         </p>
                                       </div>
                                     </div>
@@ -995,7 +993,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
                                         onClick={() => onSelectLesson(lesson, 'flashcards')}
                                         className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors cursor-pointer"
                                       >
-                                        Карти ({lesson.flashcards.length})
+                                        Карти ({lesson.cardCount})
                                       </button>
                                       <button
                                         type="button"
@@ -1003,7 +1001,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
                                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-2xs transition-colors cursor-pointer"
                                       >
                                         <CheckSquare className="w-3 h-3" />
-                                        <span>Тест ({lesson.quiz.length})</span>
+                                        <span>Тест ({lesson.quizCount})</span>
                                       </button>
                                     </div>
                                   </li>
@@ -1098,14 +1096,14 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
                     </h4>
 
                     <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed mb-4">
-                      <RichText text={lesson.summary.overview} />
+                      <RichText text={lesson.overview} />
                     </p>
                   </div>
 
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5 text-xs">
                     <span className="text-slate-500 text-[11px] flex items-center gap-1">
                       <Clock className="w-3 h-3 text-slate-400" />
-                      <span>{lesson.notebookChecklist ? `${lesson.notebookChecklist.length} подтеми` : 'МОН'}</span>
+                      <span>{lesson.noteCount ? `${lesson.noteCount} подтеми` : 'МОН'}</span>
                     </span>
                     <div className="flex items-center gap-1.5">
                       <button
@@ -1126,7 +1124,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
                         }}
                         className="px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
                       >
-                        Карти ({lesson.flashcards.length})
+                        Карти ({lesson.cardCount})
                       </button>
                       <button
                         type="button"
@@ -1137,7 +1135,7 @@ export const SubjectCatalog: React.FC<SubjectCatalogProps> = ({
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-2xs transition-colors cursor-pointer"
                       >
                         <CheckSquare className="w-3 h-3" />
-                        <span>Тест ({lesson.quiz.length})</span>
+                        <span>Тест ({lesson.quizCount})</span>
                       </button>
                     </div>
                   </div>

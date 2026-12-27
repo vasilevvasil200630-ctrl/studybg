@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   RotateCw,
   CheckCircle2,
@@ -16,8 +16,9 @@ import {
   Clock,
   Globe
 } from 'lucide-react';
-import type { Flashcard, LessonData } from '../types';
+import type { Flashcard, LessonCard } from '../types';
 import type { AppNavTab } from './Navbar';
+import { loadLessons, loadLessonsOfCards } from '../data/lessonCatalog';
 import { RichText } from './RichText';
 import {
   LEITNER_INTERVAL_DAYS,
@@ -33,11 +34,16 @@ import {
   type Response as LeitnerResponse
 } from '../lib/leitnerFlashcards';
 
+/** Толкова нови карти се показват, когато няма карти за преговор */
+const GLOBAL_DECK_SIZE = 20;
+/** Най-много карти за преговор наведнъж (колкото връща collectGlobalDueFlashcards) */
+const MAX_DUE_CARDS = 30;
+
 interface FlashcardsViewProps {
   flashcards: Flashcard[];
   /** Урокът на картите — новите карти за деня започват от него и следващите теми */
   lessonId?: string;
-  allLessons?: LessonData[];
+  allLessons?: LessonCard[];
   onProceedToQuiz: () => void;
   onNavigateTab?: (tab: AppNavTab) => void;
 }
@@ -75,14 +81,28 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
     return getGlobalLeitnerDueStats();
   }, [leitnerTick]);
 
-  const globalDueDeck = useMemo(() => {
-    void leitnerTick;
+  const globalDeckSize =
+    Math.min(MAX_DUE_CARDS, globalLeitnerStats.dueIds.length) || Math.min(GLOBAL_DECK_SIZE, allLessons.reduce((sum, l) => sum + l.cardCount, 0));
+
+  // Картите за днес са от различни уроци — сваляме само тези уроци, и то при натискане
+  const loadGlobalDeck = async () => {
+    const due = await loadLessonsOfCards(globalLeitnerStats.dueIds.slice(0, MAX_DUE_CARDS));
+    if (due.length > 0) return collectGlobalDueFlashcards(due, flashcards);
     const from = Math.max(0, allLessons.findIndex((l) => l.id === lessonId));
-    return collectGlobalDueFlashcards([...allLessons.slice(from), ...allLessons.slice(0, from)], flashcards);
-  }, [allLessons, flashcards, lessonId, leitnerTick]);
+    const next: string[] = [];
+    let count = 0;
+    for (const l of [...allLessons.slice(from), ...allLessons.slice(0, from)]) {
+      if (count >= GLOBAL_DECK_SIZE) break;
+      next.push(l.id);
+      count += l.cardCount;
+    }
+    return collectGlobalDueFlashcards(await loadLessons(next), flashcards);
+  };
+  const deckRun = useRef(0);
 
   // Update cards when lesson changes
   useEffect(() => {
+    deckRun.current++;
     setCards(flashcards);
     setCurrentIndex(0);
     setIsFlipped(false);
@@ -195,6 +215,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
   }, [card, isSessionCompleted, handleToggleFlip, handleLeitnerReview, handleNext, handlePrev]);
 
   const applyFilter = (mode: LeitnerBox | 'all' | 'due' | 'global_due', reviewOnly: boolean) => {
+    deckRun.current++;
     setIsSessionCompleted(false);
     setCurrentIndex(0);
     setIsFlipped(false);
@@ -220,7 +241,16 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
       const filtered = flashcards.filter((c) => dueSet.has(c.id));
       setCards(filtered.length > 0 ? filtered : flashcards);
     } else if (mode === 'global_due') {
-      setCards(globalDueDeck.length > 0 ? globalDueDeck : flashcards);
+      const run = deckRun.current;
+      loadGlobalDeck()
+        .then((deck) => {
+          if (run === deckRun.current) setCards(deck.length > 0 ? deck : flashcards);
+        })
+        .catch(() => {
+          if (run !== deckRun.current) return;
+          setSelectedBoxFilter('all');
+          setFeedbackNotice('Картите от другите уроци не се заредиха. Провери връзката с интернет и опитай отново.');
+        });
     } else {
       const filtered = flashcards.filter((c) => getLeitnerCardState(c.id).box === mode);
       setCards(filtered.length > 0 ? filtered : flashcards);
@@ -411,7 +441,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
             >
               <Globe className="w-3.5 h-3.5" />
               <span>
-                От всички уроци днес ({globalLeitnerStats.dueIds.length > 0 ? globalLeitnerStats.dueIds.length : globalDueDeck.length})
+                От всички уроци днес ({globalDeckSize})
               </span>
             </button>
           </div>

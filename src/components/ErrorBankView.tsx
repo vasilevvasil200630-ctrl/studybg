@@ -3,7 +3,7 @@ import { copyText } from '../lib/clipboard';
 import { AlertCircle, CheckCircle2, RotateCcw, Trash2, Check, BookOpen, ArrowRight, Sparkles, Loader2 } from 'lucide-react';
 import { errorBankService, type SavedErrorItem } from '../services/errorBankService';
 import { analyzeErrorBankWithGemini, type ErrorBankAiDiagnosis, AI_EXAMINER_LABEL } from '../services/geminiService';
-import type { QuizQuestion, LessonData } from '../types';
+import type { QuizQuestion, LessonMeta } from '../types';
 
 // Задачите от изпитите ползват изпитния двигател (KaTeX, вариантите) — зареждат се само при нужда
 const ExamTaskText = lazy(() => import('./exam-engine/MathText').then((m) => ({ default: m.MathText })));
@@ -19,8 +19,8 @@ const TaskText: React.FC<{ text: string }> = ({ text }) => (
 
 interface ErrorBankViewProps {
   onStartCustomQuiz?: (questions: QuizQuestion[]) => void;
-  allLessons?: LessonData[];
-  onSelectLesson?: (lesson: LessonData) => void;
+  allLessons?: LessonMeta[];
+  onSelectLesson?: (lesson: LessonMeta) => void;
 }
 
 export const ErrorBankView: React.FC<ErrorBankViewProps> = ({

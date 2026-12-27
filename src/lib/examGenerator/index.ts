@@ -1,5 +1,6 @@
 import { DIPPK_DIRECTIONS } from '../../data/profileExam/dippkTasks';
-import { loadFullCurriculumLessons } from '../../data/curriculumDatabase';
+import { EXAM_BLUEPRINTS } from '../../data/examBlueprints';
+import { loadLessonsByPrefix } from '../../data/lessonCatalog';
 import { EXAM_PAPERS } from '../../data/examPapers';
 import type { ExamPaper } from '../examPaperScoring';
 import { generateDziBel } from './bel';
@@ -8,9 +9,17 @@ import { LANGUAGE_PACKS, generateLanguageDzi } from './language';
 import { generateProfileDzi, type GeneratorBank } from './profile';
 
 const DIPPK = 'dippk-';
-let bank: Promise<GeneratorBank> | null = null;
-const loadBank = (): Promise<GeneratorBank> => {
-  bank ??= loadFullCurriculumLessons().then((lessons) => ({ lessons, papers: EXAM_PAPERS })).catch((e: unknown) => { bank = null; throw e; });
+const banks = new Map<string, Promise<GeneratorBank>>();
+/** Сваля уроците само по предмета на изпита */
+const loadBank = (examId: string): Promise<GeneratorBank> => {
+  let bank = banks.get(examId);
+  if (!bank) {
+    const prefix = EXAM_BLUEPRINTS.find((b) => b.id === examId)?.lessons;
+    bank = (prefix ? loadLessonsByPrefix(prefix) : Promise.resolve([]))
+      .then((lessons) => ({ lessons, papers: EXAM_PAPERS }))
+      .catch((e: unknown) => { banks.delete(examId); throw e; });
+    banks.set(examId, bank);
+  }
   return bank;
 };
 
@@ -19,8 +28,7 @@ export async function generateExam(examId: string, seed: number): Promise<ExamPa
   if (examId === 'bel') return generateDziBel(seed);
   if (examId.startsWith(DIPPK)) return generateDippk(examId.slice(DIPPK.length), seed, EXAM_PAPERS);
   if (examId in LANGUAGE_PACKS) return generateLanguageDzi(examId, seed, EXAM_PAPERS);
-  if (examId === 'math') return generateProfileDzi(examId, seed, { lessons: [], papers: EXAM_PAPERS });
-  return generateProfileDzi(examId, seed, await loadBank());
+  return generateProfileDzi(examId, seed, await loadBank(examId));
 }
 
 export const DIPPK_EXAMS = DIPPK_DIRECTIONS.map((d) => ({ id: `${DIPPK}${d.id}`, name: d.name }));

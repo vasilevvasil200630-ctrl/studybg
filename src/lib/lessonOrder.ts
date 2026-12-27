@@ -1,4 +1,4 @@
-import type { LessonData } from '../types';
+import type { LessonMeta } from '../types';
 import { LESSON_SUBJECTS } from '../types';
 
 // Единният ред на уроците в сайта: клас → предмет → вид подготовка → реда на темите в програмата на МОН.
@@ -70,13 +70,13 @@ function gradesFromLabel(label: string): number[] {
   return Array.from({ length: nums[1] - nums[0] + 1 }, (_, i) => nums[0] + i);
 }
 
-const isVocational = (lesson: LessonData) =>
+const isVocational = (lesson: LessonMeta) =>
   lesson.subject === 'Професионални специалности и Инженерство' || Boolean(lesson.examType?.startsWith('ДИППК'));
 
 const gradeText = (grades: readonly number[]) =>
   grades.length > 1 ? `${grades[0]}.–${grades[grades.length - 1]}. клас` : `${grades[0]}. клас`;
 
-export function placeLesson(lesson: LessonData, topics: TopicIndex): LessonPlace {
+export function placeLesson(lesson: LessonMeta, topics: TopicIndex): LessonPlace {
   let best = topics.get(`lesson:${lesson.id}`);
   for (const id of lesson.monTopicIds ?? []) {
     const place = topics.get(id);
@@ -111,7 +111,7 @@ export function placeLesson(lesson: LessonData, topics: TopicIndex): LessonPlace
 const places = new Map<string, LessonPlace>();
 
 /** Подрежда уроците и запомня мястото на всеки — за номера на темата и съседните теми */
-export function orderLessons(lessons: readonly LessonData[], topics: TopicIndex): LessonData[] {
+export function orderLessons<T extends LessonMeta>(lessons: readonly T[], topics: TopicIndex): T[] {
   const subjectRank = new Map<string, number>(LESSON_SUBJECTS.map((s, i) => [s, i]));
   const items = lessons.map((lesson, i) => {
     const place = placeLesson(lesson, topics);
@@ -127,24 +127,29 @@ export function orderLessons(lessons: readonly LessonData[], topics: TopicIndex)
   return items.map((x) => x.lesson);
 }
 
+/** Местата от указателя — сайтът не подрежда уроците отново */
+export function registerLessonPlaces(entries: Iterable<[lessonId: string, place: LessonPlace]>): void {
+  for (const [id, place] of entries) places.set(id, place);
+}
+
 export const lessonPlace = (lessonId: string): LessonPlace | undefined => places.get(lessonId);
 
 /** Урокът се учи в този клас (профилираната подготовка е и за 11., и за 12.) */
-export function isLessonForGrade(lesson: LessonData, grade: number): boolean {
+export function isLessonForGrade(lesson: LessonMeta, grade: number): boolean {
   return (lessonPlace(lesson.id)?.grades ?? gradesFromLabel(lesson.grade)).includes(grade);
 }
 
-export interface LessonNeighbours {
+export interface LessonNeighbours<T extends LessonMeta = LessonMeta> {
   /** Номер на темата в нейната поредица, от 1 */
   position: number;
   total: number;
   groupLabel: string;
-  previous?: LessonData;
-  next?: LessonData;
+  previous?: T;
+  next?: T;
 }
 
 /** Съседните теми в същата поредица; null за собствени уроци и докато каталогът още се зарежда */
-export function lessonNeighbours(lessons: readonly LessonData[], lessonId: string): LessonNeighbours | null {
+export function lessonNeighbours<T extends LessonMeta>(lessons: readonly T[], lessonId: string): LessonNeighbours<T> | null {
   const own = lessonPlace(lessonId);
   if (!own) return null;
   const group = lessons.filter((l) => lessonPlace(l.id)?.groupKey === own.groupKey);
@@ -154,15 +159,15 @@ export function lessonNeighbours(lessons: readonly LessonData[], lessonId: strin
 }
 
 /** Редува предметите (по един урок от всеки) — само за смесения тренажор, където темата трябва да се сменя */
-export function interleaveBySubject(lessons: readonly LessonData[]): LessonData[] {
-  const buckets = new Map<string, LessonData[]>();
+export function interleaveBySubject<T extends LessonMeta>(lessons: readonly T[]): T[] {
+  const buckets = new Map<string, T[]>();
   for (const lesson of lessons) {
     const bucket = buckets.get(lesson.subject);
     if (bucket) bucket.push(lesson);
     else buckets.set(lesson.subject, [lesson]);
   }
   const lists = [...buckets.values()];
-  const out: LessonData[] = [];
+  const out: T[] = [];
   for (let round = 0; out.length < lessons.length; round++) {
     for (const list of lists) if (round < list.length) out.push(list[round]);
   }

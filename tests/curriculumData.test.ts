@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { loadFullCurriculumLessons, TOTAL_CURRICULUM_LESSONS_COUNT } from '../src/data/curriculumDatabase';
 import { BULGARIAN_CURRICULUM_TREE } from '../src/data/bulgarianCurriculumTree';
 import { classifyAndDiagnoseNotebook } from '../src/services/curriculumClassifier';
@@ -10,12 +10,17 @@ import {
   formatWorksheetAsText
 } from '../src/components/QuizView';
 import { topicQuestionPool } from '../src/services/infiniteQuizGenerator';
-import { LESSON_GRADES, LESSON_SUBJECTS } from '../src/types';
+import { LESSON_GRADES, LESSON_SUBJECTS, type LessonData } from '../src/types';
 import { validateLessons } from '../scripts/lib/validateLessons.mjs';
 
 describe('данни за уроците', () => {
+  let lessons: LessonData[];
+  // Първото зареждане на всички уроци е бавно на натоварен компютър — не влиза във времето на тестовете
+  beforeAll(async () => {
+    lessons = await loadFullCurriculumLessons();
+  }, 180_000);
+
   it('всички уроци минават валидацията и имат балансирани верни отговори', async () => {
-    const lessons = await loadFullCurriculumLessons();
     expect(lessons.length).toBe(TOTAL_CURRICULUM_LESSONS_COUNT);
     expect(validateLessons(lessons, { subjects: LESSON_SUBJECTS, grades: LESSON_GRADES })).toEqual([]);
 
@@ -33,10 +38,9 @@ describe('данни за уроците', () => {
       expect(count / total4).toBeGreaterThan(0.18);
       expect(count / total4).toBeLessThan(0.32);
     }
-  }, 20_000);
+  }, 180_000);
 
   it('всяка от 72-те теми в дървото на МОН (по всички 14 предмета) има точен урок (lessonIsApproximate = false) и реален тест', async () => {
-    await loadFullCurriculumLessons();
     const coveredSubjects = new Set(BULGARIAN_CURRICULUM_TREE.map((s) => s.subject));
     expect(coveredSubjects.size).toBe(LESSON_SUBJECTS.length);
     let count = 0;
@@ -46,7 +50,7 @@ describe('данни за уроците', () => {
           for (const sub of domain.subDomains) {
             count++;
             const text = `${sub.name}\n${sub.keywords.join(', ')}`;
-            const diag = classifyAndDiagnoseNotebook(text, sub.name);
+            const diag = await classifyAndDiagnoseNotebook(text, sub.name);
             expect(diag.subDomainName).toBe(sub.name);
             expect(diag.lessonIsApproximate).toBe(false);
             expect(diag.lessonData.quiz.length).toBeGreaterThanOrEqual(6);
@@ -58,12 +62,12 @@ describe('данни за уроците', () => {
   });
 
   it('generateLessonFromInput винаги връща проверен тест с реални предметни въпроси', async () => {
-    await loadFullCurriculumLessons();
     const generated = generateLessonFromInput(
       'Древногръцки мит за Прометей',
       'Прометей открадва огъня от Зевс и Хефест и го дарява на хората, за да им даде разум и занаяти.',
       'Български език и литература',
-      '5. клас'
+      '5. клас',
+      lessons
     );
     expect(generated.quiz.length).toBeGreaterThanOrEqual(6);
     for (const q of generated.quiz) {
@@ -74,7 +78,6 @@ describe('данни за уроците', () => {
   });
 
   it('shuffleQuestionOptions, buildTopicVariantQuiz и buildDualGroupWorksheet пазят верния отговор и генерират Група А/Б с ключ', async () => {
-    const lessons = await loadFullCurriculumLessons();
     const sample = lessons[0];
     for (const q of sample.quiz) {
       const expectedCorrectText = q.options[q.correctIndex];

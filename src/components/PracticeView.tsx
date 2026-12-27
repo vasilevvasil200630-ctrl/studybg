@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { ArrowRight, Calendar, Check, CheckCircle2, Clock, Flame, Pause, Play, RefreshCw, RotateCcw, Sparkles, Target, XCircle, Zap } from 'lucide-react';
-import type { LessonData } from '../types';
+import type { LessonCard, LessonMeta } from '../types';
+import { useLesson } from '../lib/useLessons';
 import type { AppNavTab } from './Navbar';
 import { errorBankService } from '../services/errorBankService';
 import { studyProgressService } from '../services/studyProgressService';
@@ -9,10 +10,25 @@ import { interleaveBySubject, isLessonForGrade } from '../lib/lessonOrder';
 import { loadStudentProfile } from '../lib/studentProfile';
 
 interface PracticeViewProps {
-  lessons: LessonData[];
+  lessons: LessonCard[];
   onNavigateTab: (tab: AppNavTab) => void;
-  onSelectLesson?: (lesson: LessonData, targetTab?: AppNavTab) => void;
+  onSelectLesson?: (lesson: LessonMeta, targetTab?: AppNavTab) => void;
 }
+
+const LoadingItem: React.FC<{ failed: boolean; onRetry: () => void }> = ({ failed, onRetry }) => (
+  <div role="status" className="grid min-h-[210px] place-items-center rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-600">
+    {failed ? (
+      <span>
+        Не се зареди. Провери връзката с интернет.{' '}
+        <button type="button" onClick={onRetry} className="min-h-9 font-semibold text-brand-sapphire underline underline-offset-2 cursor-pointer">
+          Опитай пак
+        </button>
+      </span>
+    ) : (
+      'Зарежда се…'
+    )}
+  </div>
+);
 
 /** „Бърза тренировка“: въпроси един по един, фокус таймер и флашкарти от всички предмети */
 export const PracticeView: React.FC<PracticeViewProps> = ({ lessons, onNavigateTab, onSelectLesson }) => {
@@ -90,17 +106,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ lessons, onNavigateT
 
     // Интерлийвинг (Round-Robin): взимаме въпрос №1 от всеки урок, после въпрос №2 от всеки урок и т.н.
     // Така всяко натискане на „Следващ въпрос“ гарантирано сменя както предмета, така и темата!
-    const interleaved: { question: LessonData['quiz'][number]; lesson: LessonData }[] = [];
+    const interleaved: { at: number; card: LessonCard }[] = [];
     let qIdx = 0;
     let added = true;
     while (added) {
       added = false;
       for (const lesson of sourceLessons) {
-        if (qIdx < lesson.quiz.length) {
-          interleaved.push({
-            question: lesson.quiz[qIdx],
-            lesson
-          });
+        if (qIdx < lesson.quizCount) {
+          interleaved.push({ at: qIdx, card: lesson });
           added = true;
         }
       }
@@ -113,7 +126,12 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ lessons, onNavigateT
   const [selectedOptionIdx, setSelectedOptionIdx] = useState<number | null>(null);
   const [dailyStreakCount, setDailyStreakCount] = useState(0);
 
-  const currentDailyItem = allQuizPool[dailyQuestionIndex % Math.max(1, allQuizPool.length)];
+  // Сваля се само урокът на текущия въпрос и — предварително — на следващия
+  const dailySlot = allQuizPool[dailyQuestionIndex % Math.max(1, allQuizPool.length)];
+  const daily = useLesson(dailySlot?.card.id);
+  useLesson(allQuizPool[(dailyQuestionIndex + 1) % Math.max(1, allQuizPool.length)]?.card.id);
+  const dailyQuestion = dailySlot && daily.lesson?.quiz[dailySlot.at];
+  const currentDailyItem = dailyQuestion && daily.lesson ? { question: dailyQuestion, lesson: daily.lesson } : undefined;
 
   const handleSelectTrainerFilter = (
     filter: 'all' | 'bel' | 'math' | 'bio_chem' | 'phys_geo' | 'phil_eng' | 'specialties' | 'history'
@@ -177,14 +195,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ lessons, onNavigateT
   const [knownFlashcardsCount, setKnownFlashcardsCount] = useState<number>(0);
 
   const interleavedFlashcards = useMemo(() => {
-    const cards: { card: LessonData['flashcards'][number]; lesson: LessonData }[] = [];
+    const cards: { at: number; card: LessonCard }[] = [];
     let cIdx = 0;
     let added = true;
     while (added) {
       added = false;
       for (const lesson of lessons) {
-        if (cIdx < lesson.flashcards.length) {
-          cards.push({ card: lesson.flashcards[cIdx], lesson });
+        if (cIdx < lesson.cardCount) {
+          cards.push({ at: cIdx, card: lesson });
           added = true;
         }
       }
@@ -193,8 +211,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ lessons, onNavigateT
     return cards;
   }, [lessons]);
 
-  const currentFlashcardItem =
-    interleavedFlashcards[flashcardIndex % Math.max(1, interleavedFlashcards.length)];
+  const flashcardSlot = interleavedFlashcards[flashcardIndex % Math.max(1, interleavedFlashcards.length)];
+  const flash = useLesson(flashcardSlot?.card.id);
+  useLesson(interleavedFlashcards[(flashcardIndex + 1) % Math.max(1, interleavedFlashcards.length)]?.card.id);
+  const flashcard = flashcardSlot && flash.lesson?.flashcards[flashcardSlot.at];
+  const currentFlashcardItem = flashcard && flash.lesson ? { card: flashcard, lesson: flash.lesson } : undefined;
 
   return (
     <div className="space-y-5">
@@ -264,6 +285,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ lessons, onNavigateT
                 })}
               </div>
 
+              {!currentDailyItem && dailySlot && <LoadingItem failed={daily.failed} onRetry={daily.retry} />}
               {currentDailyItem && (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
@@ -495,6 +517,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ lessons, onNavigateT
                   )}
                 </div>
 
+                {!currentFlashcardItem && flashcardSlot && <LoadingItem failed={flash.failed} onRetry={flash.retry} />}
                 {currentFlashcardItem && (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2 text-xs text-slate-500">

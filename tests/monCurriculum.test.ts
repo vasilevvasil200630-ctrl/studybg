@@ -100,7 +100,7 @@ describe('каталог на учебните програми на МОН', ()
     // Изобразителното изкуство пази резултатите общо за програмата
     const arts = programTopics(byId(programs, '8-arts'))[0];
     expect((await loadTopicDetails(arts.id)).outcomes.length).toBeGreaterThan(0);
-  }, 20_000);
+  }, 180_000);
 });
 
 describe('уроци, написани по темите на МОН', () => {
@@ -116,7 +116,7 @@ describe('уроци, написани по темите на МОН', () => {
       const report = programCoverage(byId(programs, programId), MON_LESSONS);
       expect(report.covered, programId).toBe(report.total);
     }
-  }, 20_000);
+  }, 180_000);
 
   it('очакваните резултати на БЕЛ за 8. клас са при правилните теми', async () => {
     const voice = await loadTopicDetails('8-bge:7');

@@ -38,7 +38,7 @@ export const MON_LESSONS_PRO_DE_B11_A: LessonData[] = writeLessons(base, 'pp-ne-
     ],
     notes: [
       ['Plusquamperfekt с haben (XI клас, B1.1)', 'Първият граматичен блок в учебната програма.', 'hatte + Partizip II при преходни, възвратни и повечето обикновени глаголи.'],
-      ['Обем на писмен текст за B1.1', 'Изрично правило на стр. 13 в учебната програма.', 'Препоръчителен обем: 150–170 думи — ясно, точно и без излишно разтягане.'],
+      ['Обем на писмен текст за B1.1', 'Изрично правило в учебната програма.', 'Препоръчителен обем: 150–170 думи — ясно, точно и без излишно разтягане.'],
     ],
     cards: [
       ['Как се образува Plusquamperfekt с „haben“ и каква времева роля има?', 'С Präteritum на haben (hatte/hatten) + Partizip II; обозначава минало действие, завършило ПРЕДИ друго минало действие.', 'Plusquamperfekt'],
@@ -222,7 +222,7 @@ export const MON_LESSONS_PRO_DE_B11_A: LessonData[] = writeLessons(base, 'pp-ne-
     ],
     notes: [
       ['Konjunktiv II при силни глаголи', 'Завършва системата за образуване на Konjunktiv II в настоящето.', 'gäbe, käme, fände, sähe, nähme, wüsste, ginge, bliebe + правило за würde.'],
-      ['Дрескод и собствен стил (лексикален акцент B1.1)', 'Изрично посочен на стр. 4 от програмата.', 'Dresscode, Schuluniform, schlicht, gepflegt, Anlass, Geschmack, Secondhand.'],
+      ['Дрескод и собствен стил (лексикален акцент B1.1)', 'Изрично посочен в учебната програма.', 'Dresscode, Schuluniform, schlicht, gepflegt, Anlass, Geschmack, Secondhand.'],
     ],
     cards: [
       ['Как се образува Konjunktiv II в 3 л. ед.ч. от силните глаголи „geben“, „kommen“, „finden“ и „sehen“?', 'gäbe, käme, fände, sähe (основа на Präteritum + умлаут + -e).', 'Силни глаголи'],
@@ -360,7 +360,7 @@ export const MON_LESSONS_PRO_DE_B11_A: LessonData[] = writeLessons(base, 'pp-ne-
     ],
     notes: [
       ['während, seitdem, sobald', 'Вторият блок темпорални изречения за XI клас на B1.1.', 'Свързват едновременност, трайна промяна от минал момент и мигновена последователност.'],
-      ['Аргументи за екстремните спортове (150–170 думи)', 'Изричен лексикален акцент на стр. 5 от B1.1 програмата.', 'Плюсове: Adrenalinkick, Fitness, Mut; Рискове: Verletzungen, Sicherheitsausrüstung, Trainer.'],
+      ['Аргументи за екстремните спортове (150–170 думи)', 'Изричен лексикален акцент в учебната програма.', 'Плюсове: Adrenalinkick, Fitness, Mut; Рискове: Verletzungen, Sicherheitsausrüstung, Trainer.'],
     ],
     cards: [
       ['Каква е смисловата разлика между „während“, „seitdem“ и „sobald“?', 'während = едновременно („докато“); seitdem = от минал момент до днес („откакто“); sobald = веднага след като („веднага щом“).', 'Съюзи'],

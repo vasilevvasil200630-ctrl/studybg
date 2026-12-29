@@ -37,7 +37,7 @@ export const MON_LESSONS_PRO_DE_B1_A: LessonData[] = writeLessons(base, 'pp-ne-b
       ['Примерен модел', 'Kannst du mir einen Gefallen tun? | Meine Eltern? Auf die kann ich mich immer verlassen.'],
     ],
     notes: [
-      ['Първа група Nomen-Verb-Verbindungen (XI клас)', 'Точният списък от стр. 2 на учебната програма на МОН за B1.', 'Hilfe leisten, in Ordnung bringen, Sport treiben, Versprechen halten, Maßnahmen treffen, zur Verfügung stehen/stellen, Gefallen tun, Kontakte knüpfen.'],
+      ['Първа група Nomen-Verb-Verbindungen (XI клас)', 'Точният списък от учебната програма на МОН за B1.', 'Hilfe leisten, in Ordnung bringen, Sport treiben, Versprechen halten, Maßnahmen treffen, zur Verfügung stehen/stellen, Gefallen tun, Kontakte knüpfen.'],
       ['Показателно местоимение der/die/das/die', 'Естествена черта на живата немска реч на ниво B1.', 'Внимание за Dativ Pl. denen („Mit denen spreche ich gern“).'],
     ],
     cards: [
@@ -359,7 +359,7 @@ export const MON_LESSONS_PRO_DE_B1_A: LessonData[] = writeLessons(base, 'pp-ne-b
       ['Двойно отрицание', 'weder … noch (БЕЗ nicht / kein!)'],
     ],
     notes: [
-      ['Петте zweigliedrige Konjunktionen (XI клас)', 'Точният списък от стр. 3 на програмата на МОН за B1.', 'entweder…oder, nicht nur…sondern (auch), sowohl…als auch, weder…noch, je…desto.'],
+      ['Петте zweigliedrige Konjunktionen (XI клас)', 'Точният списък от учебната програма за B1.', 'entweder…oder, nicht nur…sondern (auch), sowohl…als auch, weder…noch, je…desto.'],
       ['Словоредът при je … desto', 'Любим граматичен капан на изпити за B1 и ДЗИ.', 'Подчинено (глагол накрая) + Главно (глагол веднага след desto + Komparativ).'],
     ],
     cards: [

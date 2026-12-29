@@ -35,21 +35,45 @@ export const MathTex: React.FC<{ tex: string; className?: string }> = memo(funct
   return <span className={`block max-w-full overflow-x-auto ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
-export const MathText: React.FC<{ text: string; className?: string }> = memo(function MathText({ text, className }) {
-  const parts = useMemo(() => split(text), [text]);
-  return (
-    <span className={`whitespace-pre-line ${className ?? ''}`}>
-      {parts.map((p, i) =>
-        p.kind === 'text' ? (
-          <React.Fragment key={i}>{p.value}</React.Fragment>
-        ) : (
-          <span
-            key={i}
-            className={p.kind === 'block' ? 'my-2 block overflow-x-auto' : 'inline-block max-w-full overflow-x-auto py-0.5 align-middle'}
-            dangerouslySetInnerHTML={{ __html: render(p.value, p.kind === 'block') }}
-          />
-        )
-      )}
-    </span>
+// **удебелено** и `код` в рамките на един ред, и блок с код между ```
+const MARKS = /\*\*(?=\S)([^\n]*?\S)\*\*|`([^`\n]+)`|```[\w+#-]*\n([\s\S]*?)\n?[ \t]*```/g;
+
+function renderMath(text: string, keyPrefix: string): React.ReactNode[] {
+  return split(text).map((p, i) =>
+    p.kind === 'text' ? (
+      <React.Fragment key={`${keyPrefix}-${i}`}>{p.value}</React.Fragment>
+    ) : (
+      <span
+        key={`${keyPrefix}-${i}`}
+        className={p.kind === 'block' ? 'my-2 block overflow-x-auto' : 'inline-block max-w-full overflow-x-auto py-0.5 align-middle'}
+        dangerouslySetInnerHTML={{ __html: render(p.value, p.kind === 'block') }}
+      />
+    )
   );
+}
+
+function renderText(text: string): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(MARKS)) {
+    const at = m.index ?? 0;
+    if (at > last) out.push(...renderMath(text.slice(last, at), `t${last}`));
+    out.push(
+      m[1] !== undefined ? (
+        <strong key={`b${at}`}>{renderText(m[1])}</strong>
+      ) : m[3] !== undefined ? (
+        <code key={`f${at}`} className="my-2 block overflow-x-auto whitespace-pre font-mono text-[0.95em]">{m[3]}</code>
+      ) : (
+        <code key={`c${at}`} className="break-words font-mono text-[0.95em]">{m[2]}</code>
+      )
+    );
+    last = at + m[0].length;
+  }
+  if (last < text.length) out.push(...renderMath(text.slice(last), `t${last}`));
+  return out;
+}
+
+export const MathText: React.FC<{ text: string; className?: string }> = memo(function MathText({ text, className }) {
+  const content = useMemo(() => renderText(text), [text]);
+  return <span className={`whitespace-pre-line ${className ?? ''}`}>{content}</span>;
 });

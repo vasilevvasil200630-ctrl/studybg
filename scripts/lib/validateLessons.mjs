@@ -64,6 +64,10 @@ const isNonEmptyArray = (v) => Array.isArray(v) && v.length > 0;
 const BROKEN_MATH = /(?<![\\\p{L}])frac(?=[0-9√(\p{Lu}α-ωτ])|(?<![\\\p{L}.])sqrt(?=[0-9])|arepsilon/u;
 const CONTROL_CHAR = /[\u0000-\u0009\u000b\u000c\u000e-\u001f]/;
 
+// Сайтът показва текста както е записан: ** и ` биха се видели като знаци, а файл и страница от програмата не говорят нищо на ученика.
+const MARKDOWN = /\*\*[^*\n]*[^*\s][^*\n]*\*\*|`/;
+const SOURCE_REF = /[a-z0-9]\.pdf|стр\. ?\d[^)]{0,20} (?:от|на) (?:[A-Z\d.]+ )?PDF/;
+
 /** Всички текстови полета на урока с пътя им — за проверките, които важат навсякъде */
 function* lessonStrings(value, path = '') {
   if (typeof value === 'string') yield [path, value];
@@ -198,6 +202,8 @@ export function validateLessons(lessons, { subjects, grades }) {
     const where = `урок #${index} (${lesson?.id ?? 'без id'})`;
     for (const [path, text] of lessonStrings(lesson)) {
       if (CONTROL_CHAR.test(text)) errors.push(`${where}: невидим управляващ знак в „${path}“ (вероятно загубена „\“ от формула)`);
+      else if (MARKDOWN.test(text)) errors.push(`${where}: знаци за оформление (** или обратен апостроф) в „${path}“: „${text.slice(0, 80)}“`);
+      else if (SOURCE_REF.test(text)) errors.push(`${where}: име на PDF или страница от програмата в „${path}“: „${text.slice(0, 80)}“`);
       else if (BROKEN_MATH.test(text)) errors.push(`${where}: повредена формула в „${path}“: „${text.slice(0, 80)}“`);
     }
   });

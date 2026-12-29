@@ -325,7 +325,7 @@ export const MON_LESSONS_FR_A2_8: LessonData[] = writeLessons(base, 'lang-fre-a2
       ['Обем по класове', 'VIII кл.: 60–80 думи | IX кл.: 80–100 думи | X кл.: 100–120 думи'],
     ],
     notes: [
-      ['Шаблон за CV – Europass на френски (за ученик в X клас)', 'Изрично посочено умение на стр. 2 и 5 в програмата.', 'Informations personnelles, Éducation et formation, Compétences linguistiques (français A2), Centres d’intérêt.'],
+      ['Шаблон за CV – Europass на френски (за ученик в X клас)', 'Изрично посочено умение в учебната програма.', 'Informations personnelles, Éducation et formation, Compétences linguistiques (français A2), Centres d’intérêt.'],
       ['Свързващи думи (конектори) за текст от 100–120 думи', 'Превръщат отделни фрази в свързан A2 текст.', 'D’abord, ensuite, puis, enfin (ред); parce que (причина); donc / alors (следствие); mais / pourtant (контраст).'],
     ],
     cards: [
@@ -373,7 +373,7 @@ export const MON_LESSONS_FR_A2_8: LessonData[] = writeLessons(base, 'lang-fre-a2
       ['Забранена liaison', 'НИКОГА след съюза „et“ („et un ami“) | ЗАДЪЛЖИТЕЛНА в „les_amis“, „vous_avez“'],
     ],
     notes: [
-      ['Обобщена граматична карта за ниво A2 (VIII–X кл.)', 'Покрива всички нови знания от стр. 3–5 на програмата.', '6 времена на Indicatif, Conditionnel, en/y, притежателни/показателни/неопределителни местоимения.'],
+      ['Обобщена граматична карта за ниво A2 (VIII–X кл.)', 'Покрива всички нови знания от учебната програма.', '6 времена на Indicatif, Conditionnel, en/y, притежателни/показателни/неопределителни местоимения.'],
       ['Топ 5 грешки за самопроверка преди класно по A2', 'Спестява най-честите загубени точки.', '1. si + Présent; 2. cet (само м.р.) vs cette; 3. ne…rien/personne без pas; 4. mieux vs meilleur; 5. liaison след et.'],
     ],
     cards: [

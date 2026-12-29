@@ -129,7 +129,7 @@ export const MON_LESSONS_PRO_DE_B1_A: LessonData[] = writeLessons(base, 'pp-ne-b
       ['Възвратен Dativ', 'Ich mache MIR (Dat.) Gedanken (Akk.) über meine Zukunft.'],
     ],
     notes: [
-      ['Всички 11 Akkusativ-Verb-Verbindungen от програмата за XI кл.', 'Изрично изброени на стр. 2 и стр. 11 в `profil-b1-ne.pdf`.', 'Раздели ги в тетрадката на две колони: + Akkusativ и + Dativ!'],
+      ['Всички 11 Akkusativ-Verb-Verbindungen от програмата за XI кл.', 'Изрично изброени в учебната програма.', 'Раздели ги в тетрадката на две колони: + Akkusativ и + Dativ!'],
       ['Официален израз за писмо за стаж', 'Веднага повишава нивото на деловото писмо на B1.', 'Ich nehme Bezug auf Ihre Anzeige… / Ich lege großen Wert auf… / Ich stelle einen Antrag auf…'],
     ],
     cards: [
@@ -175,7 +175,7 @@ export const MON_LESSONS_PRO_DE_B1_A: LessonData[] = writeLessons(base, 'pp-ne-b
       ['Минало желание', 'Wenn ich doch + … + hätte/wäre! ↔ Hätte/Wäre ich doch + …!'],
     ],
     notes: [
-      ['Образуване на Konjunktiv II der Vergangenheit', 'Ключово ново знание за XI клас в `profil-b1-ne.pdf`.', 'hätte + P.II / wäre + P.II; без würde; двоен инфинитив при модални глаголи.'],
+      ['Образуване на Konjunktiv II der Vergangenheit', 'Ключово ново знание за XI клас в учебната програма.', 'hätte + P.II / wäre + P.II; без würde; двоен инфинитив при модални глаголи.'],
       ['Изразяване на съжаление и поука в есе', 'Прави разказа и есето по тема 2.2 богати и автентични.', 'Hätte ich doch… / Ich hätte … sollen / Es wäre besser gewesen, wenn…'],
     ],
     cards: [
@@ -221,7 +221,7 @@ export const MON_LESSONS_PRO_DE_B1_A: LessonData[] = writeLessons(base, 'pp-ne-b
       ['stehen / passen + Dat.', 'Die Jacke steht mir gut (отива ми). | Die Schuhe passen mir (стават ми).'],
     ],
     notes: [
-      ['Adjektivkomposita и усилващи представки', 'Двата точни словообразователни акцента при прилагателните в `profil-b1-ne.pdf`.', 'erz-, ur-, super-, hoch-, über-, bild-, wunder-, tod- (висока степен без „sehr“!).'],
+      ['Adjektivkomposita и усилващи представки', 'Двата точни словообразователни акцента при прилагателните в учебната програма.', 'erz-, ur-, super-, hoch-, über-, bild-, wunder-, tod- (висока степен без „sehr“!).'],
       ['Лексика за стил и устойчива мода', 'Подходяща за описание на човек и дискусия за Fast Fashion.', 'lässig, zeitlos, hochwertig, pflegeleicht, nachhaltig, Secondhandladen.'],
     ],
     cards: [
@@ -313,7 +313,7 @@ export const MON_LESSONS_PRO_DE_B1_A: LessonData[] = writeLessons(base, 'pp-ne-b
       ['Modalsatz (wie)', 'Wie + … + Verb, Verb2 + … (Както показват проучванията…)'],
     ],
     notes: [
-      ['Словоред „Vordersatz“ с da, indem и wie', 'Директно по раздела SATZ за XI клас в `profil-b1-ne.pdf`.', 'Da + … + Verb, Verb + Subjekt; indem (метод/средство); wie (съответствие/източник).'],
+      ['Словоред „Vordersatz“ с da, indem и wie', 'Директно по раздела SATZ за XI клас в учебната програма.', 'Da + … + Verb, Verb + Subjekt; indem (метод/средство); wie (съответствие/източник).'],
       ['Практически изрази за управление на стреса', 'Полезни за диалог и есе по тема 3.2.', 'Stress abbauen, abschalten, Prioritäten setzen, Energie tanken, überfordert sein.'],
     ],
     cards: [
@@ -451,7 +451,7 @@ export const MON_LESSONS_PRO_DE_B1_A: LessonData[] = writeLessons(base, 'pp-ne-b
       ['sein + zu + Inf.', 'Subjekt + ist/sind + … + zu + Infinitiv (= muss/soll/kann … werden)'],
     ],
     notes: [
-      ['Passiv mit Modalverben + алтернативи (XII клас)', 'Точните граматични точки от стр. 3 и 13 на `profil-b1-ne.pdf`.', 'muss geschützt werden | lässt sich sparen | ist einzuhalten / ist zu schützen.'],
+      ['Passiv mit Modalverben + алтернативи (XII клас)', 'Точните граматични точки от учебната програма.', 'muss geschützt werden | lässt sich sparen | ist einzuhalten / ist zu schützen.'],
       ['Екоинициативи в Германия и България', 'Силни конкретни примери за есе и устен изпит.', 'Pfandsystem (депозит за бутилки), Fahrgemeinschaft, Baumpflanzaktion, Mehrwegflasche.'],
     ],
     cards: [
@@ -497,7 +497,7 @@ export const MON_LESSONS_PRO_DE_B1_A: LessonData[] = writeLessons(base, 'pp-ne-b
       ['Без „wenn“', 'Hätte / Wäre / Gäbe / Würde + Subjekt + …, (dann) + Konj. II + …'],
     ],
     notes: [
-      ['Нереални условни изречения (XII клас, B1)', 'Изрично в граматиката за XII клас на `profil-b1-ne.pdf`.', 'Настояще, минало и безсъюзно условие (инверсия на 1. позиция).'],
+      ['Нереални условни изречения (XII клас, B1)', 'Изрично в граматиката за XII клас на учебната програма.', 'Настояще, минало и безсъюзно условие (инверсия на 1. позиция).'],
       ['Прогрес, конфликти и толерантност', 'Комбинира темата „Общество и прогрес“ с лексикалния минимум „Конфликти и толерантност“.', 'Technik + Ethik + Chancengleichheit + Vorurteile abbauen.'],
     ],
     cards: [
@@ -543,7 +543,7 @@ export const MON_LESSONS_PRO_DE_B1_A: LessonData[] = writeLessons(base, 'pp-ne-b
       ['Предходност', 'als ob er es gesehen hätte ↔ als hätte er es gesehen'],
     ],
     notes: [
-      ['Нереални сравнителни изречения (XII клас, B1)', 'Изрично в граматиката за XII клас на `profil-b1-ne.pdf`.', 'als ob / als wenn (глагол в края) ↔ als (глагол веднага след als); Konjunktiv II Gegenwart & Vergangenheit.'],
+      ['Нереални сравнителни изречения (XII клас, B1)', 'Изрично в граматиката за XII клас на учебната програма.', 'als ob / als wenn (глагол в края) ↔ als (глагол веднага след als); Konjunktiv II Gegenwart & Vergangenheit.'],
       ['Лексика за медийна грамотност', 'Основа за дискусия и анализ на статия на B1.', 'Schlagzeile, Falschmeldung, Quelle überprüfen, sachlich vs reißerisch, glaubwürdig.'],
     ],
     cards: [
